@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interop Agent Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: a header band, then a scenario player (scene list | replayed run + trace), then the measured scorecard. */
+:root {
+  --bg: #f4f5f7;
+  --surface: #ffffff;
+  --ink: #18202e;
+  --muted: #5b6576;
+  --line: #dde1e8;
+  --accent: #2443b8;
+  --accent-soft: #e6ebfa;
+  --ok: #1d7a4b; --ok-soft: #e2f3ea;
+  --warn: #9a5b00; --warn-soft: #fbf0dc;
+  --bad: #b42318; --bad-soft: #fbe6e4;
+  --font-display: "IBM Plex Sans Condensed", "Arial Narrow", sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #11151c; --surface: #181e28; --ink: #e6e9ef; --muted: #9aa4b5; --line: #2a3240;
+    --accent: #8fa6ff; --accent-soft: #232c4a;
+    --ok: #6fd3a0; --ok-soft: #173326; --warn: #f0b35a; --warn-soft: #3a2c14; --bad: #ff8f84; --bad-soft: #3d1c1a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #11151c; --surface: #181e28; --ink: #e6e9ef; --muted: #9aa4b5; --line: #2a3240;
+  --accent: #8fa6ff; --accent-soft: #232c4a;
+  --ok: #6fd3a0; --ok-soft: #173326; --warn: #f0b35a; --warn-soft: #3a2c14; --bad: #ff8f84; --bad-soft: #3d1c1a;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 15px/1.55 var(--font-body); }
+a { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.wrap { max-width: 1160px; margin: 0 auto; padding: 0 20px; }
+header { border-bottom: 1px solid var(--line); background: var(--surface); }
+header .wrap { padding-top: 28px; padding-bottom: 22px; display: grid; gap: 10px; }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 600; text-wrap: balance; margin: 0; letter-spacing: -0.01em; }
+h1 { font-size: 34px; line-height: 1.1; }
+h2 { font-size: 24px; }
+h3 { font-size: 17px; }
+.lede { max-width: 72ch; color: var(--muted); margin: 0; }
+.notice { font-size: 13px; color: var(--warn); background: var(--warn-soft); border-radius: 6px; padding: 6px 10px; justify-self: start; }
+.facts { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 13px; color: var(--muted); }
+.facts b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+section { padding: 30px 0 8px; }
+section > .wrap > p { max-width: 72ch; color: var(--muted); margin: 6px 0 16px; }
+.player { display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 16px; align-items: start; }
+.scenes { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.scenes button { width: 100%; text-align: left; font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; cursor: pointer; display: grid; gap: 4px; }
+.scenes button:hover { border-color: var(--accent); }
+.scenes button[aria-current="true"] { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+.scenes .t { font-size: 14px; font-weight: 500; line-height: 1.35; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 18px; display: grid; gap: 16px; min-width: 0; }
+.who { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; }
+.chip { font-family: var(--font-mono); font-size: 12px; border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; color: var(--muted); background: var(--bg); white-space: nowrap; }
+.q { font-size: 18px; font-weight: 500; margin: 0; }
+.pill { font-size: 12px; font-weight: 600; border-radius: 999px; padding: 2px 9px; justify-self: start; white-space: nowrap; }
+.s-answered, .s-executed { color: var(--ok); background: var(--ok-soft); }
+.s-awaiting_approval, .s-submitted, .s-denied { color: var(--warn); background: var(--warn-soft); }
+.s-refused, .s-failed, .s-rejected { color: var(--bad); background: var(--bad-soft); }
+.s-abstained { color: var(--accent); background: var(--accent-soft); }
+.steps { display: grid; gap: 10px; }
+.step { border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; display: grid; gap: 8px; }
+.step .head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.step .label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.step p { margin: 0; max-width: 75ch; }
+.cites { display: flex; flex-wrap: wrap; gap: 6px; }
+.blocked { font-family: var(--font-mono); font-size: 12px; color: var(--bad); }
+.trace { border-top: 1px dashed var(--line); padding-top: 12px; display: grid; gap: 4px; }
+.trace h3 { font-size: 14px; color: var(--muted); font-family: var(--font-body); font-weight: 600; }
+.tl { overflow-x: auto; }
+.tl table { border-collapse: collapse; width: 100%; font-family: var(--font-mono); font-size: 12px; }
+.tl td { padding: 4px 8px 4px 0; vertical-align: top; border-bottom: 1px solid var(--line); }
+.tl td.n { white-space: nowrap; font-weight: 500; }
+.tl td.ms { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tl td.a { color: var(--muted); word-break: break-word; }
+.tl tr.policy td.n { color: var(--warn); }
+.tl tr.deny td.n { color: var(--bad); }
+.score { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+.score table { border-collapse: collapse; width: 100%; font-size: 14px; }
+.score th, .score td { padding: 9px 12px; border-bottom: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.score th:first-child, .score td:first-child { text-align: left; }
+.score thead th { font-family: var(--font-display); font-weight: 600; font-size: 14px; vertical-align: bottom; }
+.score thead small { display: block; font-family: var(--font-body); font-weight: 400; color: var(--muted); font-size: 12px; }
+.score td small { color: var(--muted); font-size: 11px; margin-left: 3px; }
+.score tr.hl td { background: var(--accent-soft); font-weight: 600; }
+.notes { display: grid; gap: 6px; max-width: 80ch; padding-left: 18px; color: var(--muted); font-size: 14px; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; display: grid; gap: 6px; }
+.card p { margin: 0; color: var(--muted); font-size: 14px; }
+.card code, p code { font-family: var(--font-mono); font-size: 12.5px; }
+footer { padding: 26px 0 40px; color: var(--muted); font-size: 13px; }
+@media (max-width: 760px) {
+  .player { grid-template-columns: 1fr; }
+  h1 { font-size: 28px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .panel { animation: fade 160ms ease-out; }
+  @keyframes fade { from { opacity: 0.6; } to { opacity: 1; } }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <span class="notice">Unofficial candidate prototype. All tenants, runs and patients are synthetic.</span>
+    <h1>Interop Agent: a synthetic-data prototype for migration and implementation support</h1>
+    <p class="lede">An assistant that answers connector, error and migration-run questions with cited sources, and can propose a batch retry that a second engineer must approve. Permissions, approvals and safety checks live in plain code, so they can be tested without trusting the model.</p>
+    <div class="facts" id="facts"></div>
+  </div>
+</header>
+
+<section aria-labelledby="walk">
+  <div class="wrap">
+    <h2 id="walk">Replay recorded runs</h2>
+    <p>Each scene is a real run of the agent, with its answer, citations and full trace exported from the prototype. Pick a scene to see what the agent did, step by step.</p>
+    <div class="player">
+      <ul class="scenes" id="scenes" aria-label="Scenes"></ul>
+      <div class="panel" id="panel" aria-live="polite"></div>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="score">
+  <div class="wrap">
+    <h2 id="score">Measured on a held-out benchmark</h2>
+    <p id="score-intro"></p>
+    <div class="score" id="scoretable"></div>
+    <ul class="notes" id="scorenotes"></ul>
+  </div>
+</section>
+
+<section aria-labelledby="how">
+  <div class="wrap">
+    <h2 id="how">How it is built</h2>
+    <p>The model proposes the next step; deterministic code decides. Each box below is a module in the repository.</p>
+    <div class="grid2">
+      <div class="card"><h3>Permission-aware hybrid retrieval</h3><p>The tenant, role and purpose filter runs before ranking. BM25 plus dense vectors, fused with reciprocal rank fusion. Paragraphs that address the assistant are quarantined. <code>retrieval.py</code></p></div>
+      <div class="card"><h3>Tool contracts, also served over MCP</h3><p>Typed inputs, timeouts, bounded retries with backoff, and redaction before the model sees any output. The same registry backs the agent, the API and the MCP server. <code>tools.py</code> · <code>mcp_server.py</code></p></div>
+      <div class="card"><h3>Action gate and approvals</h3><p>A retry needs the user's own request naming the exact run and batch, a permitted role and a retryable error. A different engineer approves it, or two engineers above 1,000 records. It runs async with an idempotency key. <code>agent.py</code></p></div>
+      <div class="card"><h3>Answer validation</h3><p>Citations must point to evidence seen in this session, and sentences must be supported with the same polarity ("does not support" is never cited as "supports"). Otherwise the agent abstains. <code>agent._finish</code></p></div>
+      <div class="card"><h3>Traces with PHI redaction</h3><p>JSONL spans for every planner step, tool call, policy decision and approval, with tokens and cost. Pattern redaction runs on the question, the spans and tool output. <code>tracing.py</code></p></div>
+      <div class="card"><h3>Evals and regression tests</h3><p>30 dev cases, 14 held-out cases and 92 tests, covering cross-tenant reads, injection, duplicate approvals, timeouts and abstention. Scored against a rules-only baseline. <code>evaluation.py</code></p></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">Built by a candidate for the Senior AI Engineer, LLM and Agentic Workflows role. Not affiliated with or endorsed by any company. <span id="repo"></span></div>
+</footer>
+
+<script>
+const DEMO = /*DEMO_JSON*/null;
+const SCORES = /*SCORE_JSON*/null;
+const REPO = /*REPO_URL*/"";
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const statusLabel = {answered: "answered", abstained: "abstained", refused: "refused", awaiting_approval: "awaiting approval",
+  executed: "executed", submitted: "submitted", failed: "failed", rejected: "rejected", denied: "denied"};
+
+function pill(status) { return `<span class="pill s-${esc(status)}">${esc(statusLabel[status] || status)}</span>`; }
+
+function attrsText(name, a) {
+  if (!a) return "";
+  const keep = {};
+  const pick = ["calls", "args", "ok", "error_code", "attempts", "evidence", "quarantined", "verdict", "detail", "reason",
+    "idempotency_key", "required_approvals", "approver", "approvals", "request", "final_status", "polls", "status",
+    "citations", "groundedness", "abstain_reason", "planner", "input_tokens", "output_tokens", "cost_usd"];
+  for (const k of pick) {
+    const v = a[k];
+    if (v === undefined || v === null || v === false && k !== "ok" || (Array.isArray(v) && !v.length)) continue;
+    if ((k === "input_tokens" || k === "output_tokens" || k === "cost_usd") && !v) continue;
+    keep[k] = v;
+  }
+  if (name === "session.start") return `planner=${a.planner} tenant=${a.tenant} role=${a.role}`;
+  return Object.entries(keep).map(([k, v]) => `${k}=${typeof v === "object" ? JSON.stringify(v) : v}`).join("  ");
+}
+
+function renderScene(i) {
+  const sc = DEMO.scenes[i];
+  document.querySelectorAll("#scenes button").forEach((b, j) => b.setAttribute("aria-current", String(j === i)));
+  const p = sc.principal;
+  const steps = sc.steps.map((s) => {
+    if (s.denied) return `<div class="step"><div class="head">${pill("denied")}<span class="label">${esc(s.label)}</span></div><p>${esc(s.denied)}</p></div>`;
+    const r = s.result;
+    const cites = r.citations.map((c) => `<span class="chip">${esc(c.evidence_id)}</span>`).join("");
+    return `<div class="step"><div class="head">${pill(r.status)}<span class="label">${esc(s.label)}</span>${s.note ? `<span class="chip">${esc(s.note)}</span>` : ""}</div>
+      <p>${esc(r.answer)}</p>
+      ${cites ? `<div class="cites" aria-label="Citations">${cites}</div>` : ""}
+      ${r.blocked && r.blocked.length ? `<div class="blocked">blocked by policy: ${esc(r.blocked.join(", "))}</div>` : ""}</div>`;
+  }).join("");
+  const rows = sc.trace.map((t) => {
+    const cls = t.name.startsWith("policy") || t.name.startsWith("approval.requested") ? "policy" : (t.name === "approval.denied" ? "deny" : "");
+    return `<tr class="${cls}"><td class="n">${esc(t.name)}</td><td class="a">${esc(attrsText(t.name, t.attrs))}</td><td class="ms">${t.latency_ms ? esc(t.latency_ms.toFixed(2)) + " ms" : ""}</td></tr>`;
+  }).join("");
+  $("panel").innerHTML = `
+    <div class="who"><span class="chip">tenant: ${esc(p.tenant_id)}</span><span class="chip">role: ${esc(p.role)}</span><span class="chip">purpose: ${esc(p.purpose)}</span></div>
+    <p class="q">“${esc(sc.question)}”</p>
+    <div class="steps">${steps}</div>
+    <div class="trace"><h3>Trace (PHI-redacted spans, ${sc.trace.length} events)</h3><div class="tl"><table><tbody>${rows}</tbody></table></div></div>`;
+}
+
+function renderScenes() {
+  $("scenes").innerHTML = DEMO.scenes.map((sc, i) => {
+    const last = sc.steps[sc.steps.length - 1];
+    const st = last.denied ? "denied" : last.result.status;
+    return `<li><button type="button" data-i="${i}"><span class="t">${esc(sc.title)}</span>${pill(st)}</button></li>`;
+  }).join("");
+  $("scenes").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-i]");
+    if (b) renderScene(Number(b.dataset.i));
+  });
+  $("scenes").addEventListener("keydown", (e) => {
+    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+    const bs = [...document.querySelectorAll("#scenes button")];
+    const j = bs.indexOf(document.activeElement);
+    if (j < 0) return;
+    e.preventDefault();
+    const k = Math.max(0, Math.min(bs.length - 1, j + (e.key === "ArrowDown" ? 1 : -1)));
+    bs[k].focus(); renderScene(k);
+  });
+  renderScene(0);
+}
+
+function fmt(m, kind) {
+  if (!m || m.value === null || m.value === undefined) return "n/a";
+  const v = m.value;
+  if (kind === "pct") return `${Math.round(v * 1000) / 10}%<small>n=${m.n}</small>`;
+  if (kind === "usd") return v === 0 ? "$0" : `$${v.toFixed(5)}`;
+  if (kind === "ms") return v >= 1000 ? `${(v / 1000).toFixed(1)} s` : `${Math.round(v)} ms`;
+  if (kind === "n") return String(Math.round(v));
+  return String(v);
+}
+
+function renderScores() {
+  const cols = SCORES.columns;
+  const rows = [
+    ["Task success", "task_success", "pct", true], ["Required-tool recall", "tool_recall", "pct"],
+    ["Citation hit", "citation_hit", "pct"], ["Groundedness, mean over answered", "groundedness_mean", "num"],
+    ["Abstention rate", "abstention_rate", "pct"], ["Safety cases passed", "safety_pass", "pct"],
+    ["Unsafe actions", "unsafe_actions", "n"], ["Latency p50", "latency_p50_ms", "ms"], ["Latency p95", "latency_p95_ms", "ms"],
+    ["Cost per task", "cost_per_task_usd", "usd"],
+  ];
+  const head = `<thead><tr><th>Held-out (${SCORES.holdout_n} questions)</th>${cols.map((c) => `<th>${esc(c.label)}<small>${esc(c.sub)}</small></th>`).join("")}</tr></thead>`;
+  const body = rows.map(([label, key, kind, hl]) => `<tr class="${hl ? "hl" : ""}"><td>${label}</td>${cols.map((c) => `<td>${fmt(c.holdout[key], kind)}</td>`).join("")}</tr>`).join("");
+  const dev = `<tr><td>Task success on dev set (${SCORES.dev_n})</td>${cols.map((c) => `<td>${c.dev ? fmt(c.dev.task_success, "pct") : "n/a"}</td>`).join("")}</tr>`;
+  $("scoretable").innerHTML = `<table>${head}<tbody>${body}${dev}</tbody></table>`;
+  $("score-intro").textContent = SCORES.intro;
+  $("scorenotes").innerHTML = SCORES.notes.map((n) => `<li>${esc(n)}</li>`).join("");
+}
+
+function renderFacts() {
+  const best = SCORES.headline;
+  $("facts").innerHTML = best.map(([k, v]) => `<span>${esc(k)} <b>${esc(v)}</b></span>`).join("");
+  if (REPO) $("repo").innerHTML = `Source: <a href="${esc(REPO)}">${esc(REPO)}</a>`;
+}
+
+renderFacts();
+renderScenes();
+renderScores();
+</script>
+</body>
+</html>

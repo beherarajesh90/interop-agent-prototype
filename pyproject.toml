@@ -1,0 +1,25 @@
+[project]
+name = "interop-agent-prototype"
+version = "0.1.0"
+description = "Synthetic-data agent prototype: permission-aware RAG, MCP tool contracts, approval checkpoints, traces and evals."
+requires-python = ">=3.11"
+dependencies = [
+  "pydantic>=2.7",
+  "httpx>=0.27",
+  "mcp>=1.2",
+  "fastapi>=0.110",
+  "uvicorn>=0.29",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[tool.setuptools]
+packages = ["interop_agent"]
+
+[tool.setuptools.package-data]
+interop_agent = ["corpus/*.json"]
+
+[tool.pytest.ini_options]
+addopts = "-q --basetemp=.pytest_tmp -p no:cacheprovider"
+testpaths = ["tests"]

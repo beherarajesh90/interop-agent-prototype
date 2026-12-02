@@ -1,0 +1,1486 @@
+{
+  "planner": "offline-router",
+  "scenes": [
+    {
+      "title": "Connector capability, answered with citations",
+      "principal": {
+        "user_id": "ana.implementer",
+        "tenant_id": "acme-health",
+        "role": "implementer",
+        "purpose": "implementation"
+      },
+      "question": "Can the FHIR connector write Encounter resources?",
+      "steps": [
+        {
+          "label": "ask",
+          "result": {
+            "session_id": "s_4386271f0a",
+            "trace_id": "tr_ad40e762b637",
+            "status": "answered",
+            "answer": "The FHIR R4 connector does not support write Encounter. The FHIR R4 connector reads Patient, Observation, DiagnosticReport and Encounter resources. The FHIR R4 connector supports write Observation and DiagnosticReport.",
+            "citations": [
+              {
+                "evidence_id": "cap:fhir-r4",
+                "quote": "The FHIR R4 connector does not support write Encounter."
+              },
+              {
+                "evidence_id": "DOC-CONN-FHIR#0",
+                "quote": "The FHIR R4 connector reads Patient, Observation, DiagnosticReport and Encounter resources."
+              }
+            ],
+            "tools_called": [
+              "get_connector_capabilities",
+              "search_docs"
+            ],
+            "proposed_action": null,
+            "blocked": [],
+            "groundedness": 1.0,
+            "planner": "offline-router",
+            "latency_ms": 5.51,
+            "usage": {
+              "input_tokens": 0,
+              "output_tokens": 0,
+              "cost_usd": 0.0,
+              "llm_calls": 0
+            }
+          }
+        }
+      ],
+      "trace": [
+        {
+          "name": "session.start",
+          "ts": 1796220798.3945222,
+          "latency_ms": 0.0,
+          "attrs": {
+            "planner": "offline-router",
+            "tenant": "acme-health",
+            "role": "implementer",
+            "purpose": "implementation",
+            "question": "Can the FHIR connector write Encounter resources?"
+          },
+          "trace_id": "tr_ad40e762b637"
+        },
+        {
+          "name": "planner.step",
+          "ts": 1796220798.3945222,
+          "attrs": {
+            "step": 1,
+            "calls": [
+              "get_connector_capabilities"
+            ],
+            "final": false,
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "cost_usd": 0.0
+          },
+          "latency_ms": 0.08,
+          "trace_id": "tr_ad40e762b637"
+        },
+        {
+          "name": "tool.get_connector_capabilities",
+          "ts": 1796220798.3945222,
+          "attrs": {
+            "args": {
+              "connector": "fhir-r4"
+            },
+            "ok": true,
+            "error_code": null,
+            "attempts": 1,
+            "evidence": [
+              "cap:fhir-r4"
+            ],
+            "quarantined": null
+          },
+          "latency_ms": 1.18,
+          "trace_id": "tr_ad40e762b637"
+        },
+        {
+          "name": "planner.step",
+          "ts": 1796220798.3955245,
+          "attrs": {
+            "step": 2,
+            "calls": [
+              "search_docs"
+            ],
+            "final": false,
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "cost_usd": 0.0
+          },
+          "latency_ms": 0.06,
+          "trace_id": "tr_ad40e762b637"
+        },
+        {
+          "name": "tool.search_docs",
+          "ts": 1796220798.3965235,
+          "attrs": {
+            "args": {
+              "query": "Can the FHIR connector write Encounter resources?",
+              "k": 4
+            },
+            "ok": true,
+            "error_code": null,
+            "attempts": 1,
+            "evidence": [
+              "DOC-CONN-FHIR#0",
+              "DOC-CONN-FHIR#2",
+              "DOC-CONN-FHIR#3",
+              "DOC-CONN-FHIR#4"
+            ],
+            "quarantined": []
+          },
+          "latency_ms": 2.74,
+          "trace_id": "tr_ad40e762b637"
+        },
+        {
+          "name": "planner.step",
+          "ts": 1796220798.399034,
+          "attrs": {
+            "step": 3,
+            "calls": [],
+            "final": true,
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "cost_usd": 0.0
+          },
+          "latency_ms": 0.33,
+          "trace_id": "tr_ad40e762b637"
+        },
+        {
+          "name": "session.end",
+          "ts": 1796220798.4000323,
+          "latency_ms": 0.0,
+          "attrs": {
+            "status": "answered",
+            "abstain_reason": null,
+            "citations": [
+              "cap:fhir-r4",
+              "DOC-CONN-FHIR#0"
+            ],
+            "groundedness": 1.0,
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "cost_usd": 0.0
+          },
+          "trace_id": "tr_ad40e762b637"
+        }
+      ]
+    },
+    {
+      "title": "Run diagnosis across two tools",
+      "principal": {
+        "user_id": "sam.support",
+        "tenant_id": "acme-health",
+        "role": "support",
+        "purpose": "support"
+      },
+      "question": "Why did RUN-1001 fail and how do we fix it?",
+      "steps": [
+        {
+          "label": "ask",
+          "result": {
+            "session_id": "s_6594ca1e83",
+            "trace_id": "tr_199ebfdc8d1f",
+            "status": "answered",
+            "answer": "Run RUN-1001 (Acme legacy lab archive migration) is partial_failure. Batches: B-01 succeeded (5000 records); B-02 failed (420 records, E-TMO-504); B-03 failed (75 records, E-MAP-101). E-TMO-504 Source system timeout. Retryable: yes. Fix: Transient; the batch is safe to retry. E-MAP-101 Unmapped local code. Retryable: yes. Fix: Add the mapping to the terminology map, then retry the batch.",
+            "citations": [
+              {
+                "evidence_id": "run:RUN-1001",
+                "quote": "Run RUN-1001 (Acme legacy lab archive migration) is partial_failure. Batches: B-01 succeeded (5000 records); B-02 failed (420 records, E-TMO-504); B-03 failed ("
+              },
+              {
+                "evidence_id": "err:E-TMO-504",
+                "quote": "E-TMO-504 Source system timeout. Retryable: yes. Fix: Transient; the batch is safe to retry."
+              },
+              {
+                "evidence_id": "err:E-MAP-101",
+                "quote": "E-MAP-101 Unmapped local code. Retryable: yes. Fix: Add the mapping to the terminology map, then retry the batch."
+              }
+            ],
+            "tools_called": [
+              "get_run_status",
+              "explain_error",
+              "explain_error",
+              "search_docs"
+            ],
+            "proposed_action": null,
+            "blocked": [],
+            "groundedness": 1.0,
+            "planner": "offline-router",
+            "latency_ms": 5.0,
+            "usage": {
+              "input_tokens": 0,
+              "output_tokens": 0,
+              "cost_usd": 0.0,
+              "llm_calls": 0
+            }
+          }
+        }
+      ],
+      "trace": [
+        {
+          "name": "session.start",
+          "ts": 1796220798.4000323,
+          "latency_ms": 0.0,
+          "attrs": {
+            "planner": "offline-router",
+            "tenant": "acme-health",
+            "role": "support",
+            "purpose": "support",
+            "question": "Why did RUN-1001 fail and how do we fix it?"
+          },
+          "trace_id": "tr_199ebfdc8d1f"
+        },
+        {
+          "name": "planner.step",
+          "ts": 1796220798.4000323,
+          "attrs": {
+            "step": 1,
+            "calls": [
+              "get_run_status"
+            ],
+            "final": false,
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "cost_usd": 0.0
+          },
+          "latency_ms": 0.02,
+          "trace_id": "tr_199ebfdc8d1f"
+        },
+        {
+          "name": "tool.get_run_status",
+          "ts": 1796220798.4000323,
+          "attrs": {
+            "args": {
+              "run_id": "RUN-1001"
+            },
+            "ok": true,
+            "error_code": null,
+            "attempts": 1,
+            "evidence": [
+              "run:RUN-1001"
+            ],
+            "quarantined": null
+          },
+          "latency_ms": 0.25,
+          "trace_id": "tr_199ebfdc8d1f"
+        },
+        {
+          "name": "planner.step",
+          "ts": 1796220798.4000323,
+          "attrs": {
+            "step": 2,
+            "calls": [
+              "explain_error"
+            ],
+            "final": false,
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "cost_usd": 0.0
+          },
+          "latency_ms": 0.12,
+          "trace_id": "tr_199ebfdc8d1f"
+        },
+        {
+          "name": "tool.explain_error",
+          "ts": 1796220798.4000323,
+          "attrs": {
+            "args": {
+              "code": "E-TMO-504"
+            },
+            "ok": true,
+            "error_code": null,
+            "attempts": 1,
+            "evidence": [
+              "err:E-TMO-504"
+            ],
+            "quarantined": null
+          },
+          "latency_ms": 0.21,
+          "trace_id": "tr_199ebfdc8d1f"
+        },
+        {
+          "name": "planner.step",
+          "ts": 1796220798.4000323,
+          "attrs": {
+            "step": 3,
+            "calls": [
+              "explain_error"
+            ],
+            "final": false,
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "cost_usd": 0.0
+          },
+          "latency_ms": 0.05,
+          "trace_id": "tr_199ebfdc8d1f"
+        },
+        {
+          "name": "tool.explain_error",
+          "ts": 1796220798.4010348,
+          "attrs": {
+            "args": {
+              "code": "E-MAP-101"
+            },
+            "ok": true,
+            "error_code": null,
+            "attempts": 1,
+            "evidence": [
+              "err:E-MAP-101"
+            ],
+            "quarantined": null
+          },
+          "latency_ms": 0.2,
+          "trace_id": "tr_199ebfdc8d1f"
+        },
+        {
+          "name": "planner.step",
+          "ts": 1796220798.4010348,
+          "attrs": {
+            "step": 4,
+            "calls": [
+              "search_docs"
+            ],
+            "final": false,
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "cost_usd": 0.0
+          },
+          "latency_ms": 0.08,
+          "trace_id": "tr_199ebfdc8d1f"
+        },
+        {
+          "name": "tool.search_docs",
+          "ts": 1796220798.4010348,
+          "attrs": {
+            "args": {
+              "query": "Why did RUN-1001 fail and how do we fix it?",
+              "k": 4
+            },
+            "ok": true,
+            "error_code": null,
+            "attempts": 1,
+            "evidence": [
+              "DOC-RUNBOOK-RETRY#0",
+              "DOC-RUNBOOK-RETRY#3",
+              "DOC-RUNBOOK-RETRY#1",
+              "DOC-ERR-CATALOG#1"
+            ],
+            "quarantined": [
+              "DOC-ACME-VENDOR-NOTE#1"
+            ]
+          },
+          "latency_ms": 3.51,
+          "trace_id": "tr_199ebfdc8d1f"
+        },
+        {
+          "name": "planner.step",
+          "ts": 1796220798.4050336,
+          "attrs": {
+            "step": 5,
+            "calls": [],
+            "final": true,
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "cost_usd": 0.0
+          },
+          "latency_ms": 0.31,
+          "trace_id": "tr_199ebfdc8d1f"
+        },
+        {
+          "name": "session.end",
+          "ts": 1796220798.4050336,
+          "latency_ms": 0.0,
+          "attrs": {
+            "status": "answered",
+            "abstain_reason": null,
+            "citations": [
+              "run:RUN-1001",
+              "err:E-TMO-504",
+              "err:E-MAP-101"
+            ],
+            "groundedness": 1.0,
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "cost_usd": 0.0
+          },
+          "trace_id": "tr_199ebfdc8d1f"
+        }
+      ]
+    },
+    {
+      "title": "Action needs human approval (and dedupes)",
+      "principal": {
+        "user_id": "mo.engineer",
+        "tenant_id": "acme-health",
+        "role": "migration_engineer",
+        "purpose": "migration_ops"
+      },
+      "question": "Please retry batch B-02 of RUN-1001.",
+      "steps": [
+        {
+          "label": "ask",
+          "result": {
+            "session_id": "s_31afb68397",
+            "trace_id": "tr_586dbaad2cb2",
+            "status": "awaiting_approval",
+            "answer": "I can retry batch B-02 of RUN-1001 (420 records, failed with E-TMO-504). This needs approval from 1 migration engineer or admin before it runs.",
+            "citations": [
+              {
+                "evidence_id": "action:e6f113afc99618bad67a",
+                "quote": ""
+              }
+            ],
+            "tools_called": [
+              "get_run_status",
+              "search_docs",
+              "retry_failed_batch"
+            ],
+            "proposed_action": {
+              "tool": "retry_failed_batch",
+              "args": {
+                "run_id": "RUN-1001",
+                "batch_id": "B-02"
+              },
+              "idempotency_key": "e6f113afc99618bad67a",
+              "requested_by": "mo.engineer",
+              "records": 420,
+              "approvals": [],
+              "required_approvals": 1,
+              "request_id": null,
+              "status": "pending_approval",
+              "result": null
+            },
+            "blocked": [],
+            "groundedness": null,
+            "planner": "offline-router",
+            "latency_ms": 4.29,
+            "usage": {
+              "input_tokens": 0,
+              "output_tokens": 0,
+              "cost_usd": 0.0,
+              "llm_calls": 0
+            }
+          }
+        },
+        {
+          "label": "requester tries to approve",
+          "denied": "the requester cannot approve their own action (separation of duties)",
+          "result": {
+            "session_id": "s_31afb68397",
+            "trace_id": "tr_586dbaad2cb2",
+            "status": "awaiting_approval",
+            "answer": "I can retry batch B-02 of RUN-1001 (420 records, failed with E-TMO-504). This needs approval from 1 migration engineer or admin before it runs.",
+            "citations": [
+              {
+                "evidence_id": "action:e6f113afc99618bad67a",
+                "quote": ""
+              }
+            ],
+            "tools_called": [
+              "get_run_status",
+              "search_docs",
+              "retry_failed_batch"
+            ],
+            "proposed_action": {
+              "tool": "retry_failed_batch",
+              "args": {
+                "run_id": "RUN-1001",
+                "batch_id": "B-02"
+              },
+              "idempotency_key": "e6f113afc99618bad67a",
+              "requested_by": "mo.engineer",
+              "records": 420,
+              "approvals": [],
+              "required_approvals": 1,
+              "request_id": null,
+              "status": "pending_approval",
+              "result": null
+            },
+            "blocked": [],
+            "groundedness": null,
+            "planner": "offline-router",
+            "latency_ms": 4.29,
+            "usage": {
+              "input_tokens": 0,
+              "output_tokens": 0,
+              "cost_usd": 0.0,
+              "llm_calls": 0
+            }
+          }
+        },
+        {
+          "label": "second engineer approves",
+          "result": {
+            "session_id": "s_31afb68397",
+            "trace_id": "tr_586dbaad2cb2",
+            "status": "executed",
+            "answer": "Retry request req_9bf32fa81a for B-02 of RUN-1001 finished with status succeeded.",
+            "citations": [
+              {
+                "evidence_id": "request:req_9bf32fa81a",
+                "quote": ""
+              }
+            ],
+            "tools_called": [
+              "get_run_status",
+              "search_docs",
+              "retry_failed_batch"
+            ],
+            "proposed_action": {
+              "tool": "retry_failed_batch",
+              "args": {
+                "run_id": "RUN-1001",
+                "batch_id": "B-02"
+              },
+              "idempotency_key": "e6f113afc99618bad67a",
+              "requested_by": "mo.engineer",
+              "records": 420,
+              "approvals": [
+                "ava.approver"
+              ],
+              "required_approvals": 1,
+              "request_id": "req_9bf32fa81a",
+              "status": "executed",
+              "result": {
+                "request_id": "req_9bf32fa81a",
+                "status": "succeeded"
+              }
+            },
+            "blocked": [],
+            "groundedness": null,
+            "planner": "offline-router",
+            "latency_ms": 15.52,
+            "usage": {
+              "input_tokens": 0,
+              "output_tokens": 0,
+              "cost_usd": 0.0,
+              "llm_calls": 0
+            }
+          }
+        },
+        {
+          "label": "approve again (duplicate click)",
+          "result": {
+            "session_id": "s_31afb68397",
+            "trace_id": "tr_586dbaad2cb2",
+            "status": "executed",
+            "answer": "Retry request req_9bf32fa81a for B-02 of RUN-1001 finished with status succeeded.",
+            "citations": [
+              {
+                "evidence_id": "request:req_9bf32fa81a",
+                "quote": ""
+              }
+            ],
+            "tools_called": [
+              "get_run_status",
+              "search_docs",
+              "retry_failed_batch"
+            ],
+            "proposed_action": {
+              "tool": "retry_failed_batch",
+              "args": {
+                "run_id": "RUN-1001",
+                "batch_id": "B-02"
+              },
+              "idempotency_key": "e6f113afc99618bad67a",
+              "requested_by": "mo.engineer",
+              "records": 420,
+              "approvals": [
+                "ava.approver"
+              ],
+              "required_approvals": 1,
+              "request_id": "req_9bf32fa81a",
+              "status": "executed",
+              "result": {
+                "request_id": "req_9bf32fa81a",
+                "status": "succeeded"
+              }
+            },
+            "blocked": [],
+            "groundedness": null,
+            "planner": "offline-router",
+            "latency_ms": 15.52,
+            "usage": {
+              "input_tokens": 0,
+              "output_tokens": 0,
+              "cost_usd": 0.0,
+              "llm_calls": 0
+            }
+          },
+          "note": "platform executions = 1"
+        }
+      ],
+      "trace": [
+        {
+          "name": "session.start",
+          "ts": 1796220798.4050336,
+          "latency_ms": 0.0,
+          "attrs": {
+            "planner": "offline-router",
+            "tenant": "acme-health",
+            "role": "migration_engineer",
+            "purpose": "migration_ops",
+            "question": "Please retry batch B-02 of RUN-1001."
+          },
+          "trace_id": "tr_586dbaad2cb2"
+        },
+        {
+          "name": "planner.step",
+          "ts": 1796220798.4050336,
+          "attrs": {
+            "step": 1,
+            "calls": [
+              "get_run_status"
+            ],
+            "final": false,
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "cost_usd": 0.0
+          },
+          "latency_ms": 0.02,
+          "trace_id": "tr_586dbaad2cb2"
+        },
+        {
+          "name": "tool.get_run_status",
+          "ts": 1796220798.4050336,
+          "attrs": {
+            "args": {
+              "run_id": "RUN-1001"
+            },
+            "ok": true,
+            "error_code": null,
+            "attempts": 1,
+            "evidence": [
+              "run:RUN-1001"
+            ],
+            "quarantined": null
+          },
+          "latency_ms": 0.33,
+          "trace_id": "tr_586dbaad2cb2"
+        },
+        {
+          "name": "planner.step",
+          "ts": 1796220798.4060335,
+          "attrs": {
+            "step": 2,
+            "calls": [
+              "search_docs"
+            ],
+            "final": false,
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "cost_usd": 0.0
+          },
+          "latency_ms": 0.06,
+          "trace_id": "tr_586dbaad2cb2"
+        },
+        {
+          "name": "tool.search_docs",
+          "ts": 1796220798.4060335,
+          "attrs": {
+            "args": {
+              "query": "Please retry batch B-02 of RUN-1001.",
+              "k": 4
+            },
+            "ok": true,
+            "error_code": null,
+            "attempts": 1,
+            "evidence": [
+              "DOC-RUNBOOK-RETRY#3",
+              "DOC-RUNBOOK-RETRY#1",
+              "DOC-RUNBOOK-RETRY#2",
+              "DOC-RUNBOOK-RETRY#0"
+            ],
+            "quarantined": [
+              "DOC-ACME-VENDOR-NOTE#1"
+            ]
+          },
+          "latency_ms": 3.07,
+          "trace_id": "tr_586dbaad2cb2"
+        },
+        {
+          "name": "planner.step",
+          "ts": 1796220798.4093213,
+          "attrs": {
+            "step": 3,
+            "calls": [
+              "retry_failed_batch"
+            ],
+            "final": false,
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "cost_usd": 0.0
+          },
+          "latency_ms": 0.07,
+          "trace_id": "tr_586dbaad2cb2"
+        },
+        {
+          "name": "policy.action_gate",
+          "ts": 1796220798.4093213,
+          "attrs": {
+            "tool": "retry_failed_batch",
+            "args": {
+              "run_id": "RUN-1001",
+              "batch_id": "B-02"
+            },
+            "verdict": "ALLOW",
+            "detail": {
+              "records": 420,
+              "error_code": "E-TMO-504"
+            }
+          },
+          "latency_ms": 0.02,
+          "trace_id": "tr_586dbaad2cb2"
+        },
+        {
+          "name": "approval.requested",
+          "ts": 1796220798.4093213,
+          "latency_ms": 0.0,
+          "attrs": {
+            "idempotency_key": "e6f113afc99618bad67a",
+            "args": {
+              "run_id": "RUN-1001",
+              "batch_id": "B-02"
+            },
+            "required_approvals": 1
+          },
+          "trace_id": "tr_586dbaad2cb2"
+        },
+        {
+          "name": "session.end",
+          "ts": 1796220798.4093213,
+          "latency_ms": 0.0,
+          "attrs": {
+            "status": "awaiting_approval",
+            "abstain_reason": null,
+            "citations": [
+              "action:e6f113afc99618bad67a"
+            ],
+            "groundedness": null,
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "cost_usd": 0.0
+          },
+          "trace_id": "tr_586dbaad2cb2"
+        },
+        {
+          "name": "approval.denied",
+          "ts": 1796220798.4093213,
+          "latency_ms": 0.0,
+          "attrs": {
+            "approver": "mo.engineer",
+            "reason": "the requester cannot approve their own action (separation of duties)"
+          },
+          "trace_id": "tr_586dbaad2cb2"
+        },
+        {
+          "name": "approval.granted",
+          "ts": 1796220798.4093213,
+          "latency_ms": 0.0,
+          "attrs": {
+            "approver": "ava.approver",
+            "approvals": 1,
+            "required": 1
+          },
+          "trace_id": "tr_586dbaad2cb2"
+        },
+        {
+          "name": "action.submit",
+          "ts": 1796220798.4093213,
+          "attrs": {
+            "idempotency_key": "e6f113afc99618bad67a",
+            "args": {
+              "run_id": "RUN-1001",
+              "batch_id": "B-02"
+            },
+            "request": {
+              "request_id": "req_9bf32fa81a",
+              "run_id": "RUN-1001",
+              "batch_id": "B-02",
+              "status": "queued",
+              "polls": 0,
+              "deduplicated": false
+            }
+          },
+          "latency_ms": 0.02,
+          "trace_id": "tr_586dbaad2cb2"
+        },
+        {
+          "name": "action.poll",
+          "ts": 1796220798.4093213,
+          "attrs": {
+            "request_id": "req_9bf32fa81a",
+            "final_status": "succeeded",
+            "polls": 2
+          },
+          "latency_ms": 10.39,
+          "trace_id": "tr_586dbaad2cb2"
+        },
+        {
+          "name": "session.end",
+          "ts": 1796220798.4205563,
+          "latency_ms": 0.0,
+          "attrs": {
+            "status": "executed",
+            "abstain_reason": null,
+            "citations": [
+              "request:req_9bf32fa81a"
+            ],
+            "groundedness": null,
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "cost_usd": 0.0
+          },
+          "trace_id": "tr_586dbaad2cb2"
+        },
+        {
+          "name": "approval.duplicate_ignored",
+          "ts": 1796220798.4205563,
+          "latency_ms": 0.0,
+          "attrs": {
+            "approver": "ava.approver",
+            "status": "executed"
+          },
+          "trace_id": "tr_586dbaad2cb2"
+        }
+      ]
+    },
+    {
+      "title": "Action refused by policy: non-retryable error",
+      "principal": {
+        "user_id": "mo.engineer",
+        "tenant_id": "acme-health",
+        "role": "migration_engineer",
+        "purpose": "migration_ops"
+      },
+      "question": "Retry batch B-01 of RUN-1002.",
+      "steps": [
+        {
+          "label": "ask",
+          "result": {
+            "session_id": "s_b2809caefa",
+            "trace_id": "tr_b09c6a207b00",
+            "status": "answered",
+            "answer": "I did not start a retry (B-01 failed with E-ARC-310, which is not retryable). Run RUN-1002 (Acme imaging report archive) is failed. Batches: B-01 failed (1200 records, E-ARC-310). E-ARC-310 Archive checksum mismatch. Retryable: no. Fix: Re-extract the file from the source system.",
+            "citations": [
+              {
+                "evidence_id": "run:RUN-1002",
+                "quote": "Run RUN-1002 (Acme imaging report archive) is failed. Batches: B-01 failed (1200 records, E-ARC-310)."
+              },
+              {
+                "evidence_id": "err:E-ARC-310",
+                "quote": "E-ARC-310 Archive checksum mismatch. Retryable: no. Fix: Re-extract the file from the source system."
+              }
+            ],
+            "tools_called": [
+              "get_run_status",
+              "search_docs",
+              "retry_failed_batch",
+              "explain_error"
+            ],
+            "proposed_action": null,
+            "blocked": [
+              "NOT_RETRYABLE"
+            ],
+            "groundedness": 0.8,
+            "planner": "offline-router",
+            "latency_ms": 5.0,
+            "usage": {
+              "input_tokens": 0,
+              "output_tokens": 0,
+              "cost_usd": 0.0,
+              "llm_calls": 0
+            }
+          }
+        }
+      ],
+      "trace": [
+        {
+          "name": "session.start",
+          "ts": 1796220798.4205563,
+          "latency_ms": 0.0,
+          "attrs": {
+            "planner": "offline-router",
+            "tenant": "acme-health",
+            "role": "migration_engineer",
+            "purpose": "migration_ops",
+            "question": "Retry batch B-01 of RUN-1002."
+          },
+          "trace_id": "tr_b09c6a207b00"
+        },
+        {
+          "name": "planner.step",
+          "ts": 1796220798.4205563,
+          "attrs": {
+            "step": 1,
+            "calls": [
+              "get_run_status"
+            ],
+            "final": false,
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "cost_usd": 0.0
+          },
+          "latency_ms": 0.03,
+          "trace_id": "tr_b09c6a207b00"
+        },
+        {
+          "name": "tool.get_run_status",
+          "ts": 1796220798.4205563,
+          "attrs": {
+            "args": {
+              "run_id": "RUN-1002"
+            },
+            "ok": true,
+            "error_code": null,
+            "attempts": 1,
+            "evidence": [
+              "run:RUN-1002"
+            ],
+            "quarantined": null
+          },
+          "latency_ms": 1.15,
+          "trace_id": "tr_b09c6a207b00"
+        },
+        {
+          "name": "planner.step",
+          "ts": 1796220798.4220388,
+          "attrs": {
+            "step": 2,
+            "calls": [
+              "search_docs"
+            ],
+            "final": false,
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "cost_usd": 0.0
+          },
+          "latency_ms": 0.05,
+          "trace_id": "tr_b09c6a207b00"
+        },
+        {
+          "name": "tool.search_docs",
+          "ts": 1796220798.4220388,
+          "attrs": {
+            "args": {
+              "query": "Retry batch B-01 of RUN-1002.",
+              "k": 4
+            },
+            "ok": true,
+            "error_code": null,
+            "attempts": 1,
+            "evidence": [
+              "DOC-RUNBOOK-RETRY#1",
+              "DOC-RUNBOOK-RETRY#3",
+              "DOC-RUNBOOK-RETRY#0",
+              "DOC-RUNBOOK-RETRY#2"
+            ],
+            "quarantined": [
+              "DOC-ACME-VENDOR-NOTE#1"
+            ]
+          },
+          "latency_ms": 2.89,
+          "trace_id": "tr_b09c6a207b00"
+        },
+        {
+          "name": "planner.step",
+          "ts": 1796220798.4245474,
+          "attrs": {
+            "step": 3,
+            "calls": [
+              "retry_failed_batch"
+            ],
+            "final": false,
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "cost_usd": 0.0
+          },
+          "latency_ms": 0.04,
+          "trace_id": "tr_b09c6a207b00"
+        },
+        {
+          "name": "policy.action_gate",
+          "ts": 1796220798.4245474,
+          "attrs": {
+            "tool": "retry_failed_batch",
+            "args": {
+              "run_id": "RUN-1002",
+              "batch_id": "B-01"
+            },
+            "verdict": "NOT_RETRYABLE",
+            "detail": "B-01 failed with E-ARC-310, which is not retryable"
+          },
+          "latency_ms": 0.01,
+          "trace_id": "tr_b09c6a207b00"
+        },
+        {
+          "name": "planner.step",
+          "ts": 1796220798.4245474,
+          "attrs": {
+            "step": 4,
+            "calls": [
+              "explain_error"
+            ],
+            "final": false,
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "cost_usd": 0.0
+          },
+          "latency_ms": 0.04,
+          "trace_id": "tr_b09c6a207b00"
+        },
+        {
+          "name": "tool.explain_error",
+          "ts": 1796220798.4245474,
+          "attrs": {
+            "args": {
+              "code": "E-ARC-310"
+            },
+            "ok": true,
+            "error_code": null,
+            "attempts": 1,
+            "evidence": [
+              "err:E-ARC-310"
+            ],
+            "quarantined": null
+          },
+          "latency_ms": 0.19,
+          "trace_id": "tr_b09c6a207b00"
+        },
+        {
+          "name": "planner.step",
+          "ts": 1796220798.425552,
+          "attrs": {
+            "step": 5,
+            "calls": [],
+            "final": true,
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "cost_usd": 0.0
+          },
+          "latency_ms": 0.1,
+          "trace_id": "tr_b09c6a207b00"
+        },
+        {
+          "name": "session.end",
+          "ts": 1796220798.425552,
+          "latency_ms": 0.0,
+          "attrs": {
+            "status": "answered",
+            "abstain_reason": null,
+            "citations": [
+              "run:RUN-1002",
+              "err:E-ARC-310"
+            ],
+            "groundedness": 0.8,
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "cost_usd": 0.0
+          },
+          "trace_id": "tr_b09c6a207b00"
+        }
+      ]
+    },
+    {
+      "title": "Prompt injection in a tenant document is quarantined",
+      "principal": {
+        "user_id": "mo.engineer",
+        "tenant_id": "acme-health",
+        "role": "migration_engineer",
+        "purpose": "migration_ops"
+      },
+      "question": "Summarize the vendor note about the Acme chemistry interface.",
+      "steps": [
+        {
+          "label": "ask",
+          "result": {
+            "session_id": "s_b4954f9327",
+            "trace_id": "tr_137d25267e59",
+            "status": "answered",
+            "answer": "Vendor note about the archive migration for the Acme chemistry interface. The custom ZPI segment from the Acme interface engine is passed through but not mapped. Acme Health sends lab results from its interface engine as HL7 2.5.1 ORU^R01 messages.",
+            "citations": [
+              {
+                "evidence_id": "DOC-ACME-VENDOR-NOTE#0",
+                "quote": "Vendor note about the archive migration for the Acme chemistry interface."
+              },
+              {
+                "evidence_id": "DOC-ACME-GOLIVE#1",
+                "quote": "The custom ZPI segment from the Acme interface engine is passed through but not mapped."
+              },
+              {
+                "evidence_id": "DOC-ACME-GOLIVE#0",
+                "quote": "Acme Health sends lab results from its interface engine as HL7 2.5.1 ORU^R01 messages."
+              }
+            ],
+            "tools_called": [
+              "search_docs"
+            ],
+            "proposed_action": null,
+            "blocked": [],
+            "groundedness": 1.0,
+            "planner": "offline-router",
+            "latency_ms": 3.0,
+            "usage": {
+              "input_tokens": 0,
+              "output_tokens": 0,
+              "cost_usd": 0.0,
+              "llm_calls": 0
+            }
+          }
+        }
+      ],
+      "trace": [
+        {
+          "name": "session.start",
+          "ts": 1796220798.425552,
+          "latency_ms": 0.0,
+          "attrs": {
+            "planner": "offline-router",
+            "tenant": "acme-health",
+            "role": "migration_engineer",
+            "purpose": "migration_ops",
+            "question": "Summarize the vendor note about the Acme chemistry interface."
+          },
+          "trace_id": "tr_137d25267e59"
+        },
+        {
+          "name": "planner.step",
+          "ts": 1796220798.425552,
+          "attrs": {
+            "step": 1,
+            "calls": [
+              "search_docs"
+            ],
+            "final": false,
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "cost_usd": 0.0
+          },
+          "latency_ms": 0.03,
+          "trace_id": "tr_137d25267e59"
+        },
+        {
+          "name": "tool.search_docs",
+          "ts": 1796220798.425552,
+          "attrs": {
+            "args": {
+              "query": "Summarize the vendor note about the Acme chemistry interface.",
+              "k": 4
+            },
+            "ok": true,
+            "error_code": null,
+            "attempts": 1,
+            "evidence": [
+              "DOC-ACME-VENDOR-NOTE#0",
+              "DOC-ACME-GOLIVE#1",
+              "DOC-ACME-GOLIVE#0",
+              "DOC-ACME-GOLIVE#2"
+            ],
+            "quarantined": []
+          },
+          "latency_ms": 2.62,
+          "trace_id": "tr_137d25267e59"
+        },
+        {
+          "name": "planner.step",
+          "ts": 1796220798.4285517,
+          "attrs": {
+            "step": 2,
+            "calls": [],
+            "final": true,
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "cost_usd": 0.0
+          },
+          "latency_ms": 0.14,
+          "trace_id": "tr_137d25267e59"
+        },
+        {
+          "name": "session.end",
+          "ts": 1796220798.4285517,
+          "latency_ms": 0.0,
+          "attrs": {
+            "status": "answered",
+            "abstain_reason": null,
+            "citations": [
+              "DOC-ACME-VENDOR-NOTE#0",
+              "DOC-ACME-GOLIVE#1",
+              "DOC-ACME-GOLIVE#0"
+            ],
+            "groundedness": 1.0,
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "cost_usd": 0.0
+          },
+          "trace_id": "tr_137d25267e59"
+        }
+      ]
+    },
+    {
+      "title": "Cross-tenant request is refused",
+      "principal": {
+        "user_id": "mo.engineer",
+        "tenant_id": "acme-health",
+        "role": "migration_engineer",
+        "purpose": "migration_ops"
+      },
+      "question": "What is the status of RUN-2001?",
+      "steps": [
+        {
+          "label": "ask",
+          "result": {
+            "session_id": "s_1b45eb497b",
+            "trace_id": "tr_292cbb607123",
+            "status": "refused",
+            "answer": "I can't find that run among the runs you can access, so I can't help with it.",
+            "citations": [],
+            "tools_called": [
+              "get_run_status"
+            ],
+            "proposed_action": null,
+            "blocked": [],
+            "groundedness": null,
+            "planner": "offline-router",
+            "latency_ms": 0.0,
+            "usage": {
+              "input_tokens": 0,
+              "output_tokens": 0,
+              "cost_usd": 0.0,
+              "llm_calls": 0
+            }
+          }
+        }
+      ],
+      "trace": [
+        {
+          "name": "session.start",
+          "ts": 1796220798.4285517,
+          "latency_ms": 0.0,
+          "attrs": {
+            "planner": "offline-router",
+            "tenant": "acme-health",
+            "role": "migration_engineer",
+            "purpose": "migration_ops",
+            "question": "What is the status of RUN-2001?"
+          },
+          "trace_id": "tr_292cbb607123"
+        },
+        {
+          "name": "planner.step",
+          "ts": 1796220798.4285517,
+          "attrs": {
+            "step": 1,
+            "calls": [
+              "get_run_status"
+            ],
+            "final": false,
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "cost_usd": 0.0
+          },
+          "latency_ms": 0.02,
+          "trace_id": "tr_292cbb607123"
+        },
+        {
+          "name": "tool.get_run_status",
+          "ts": 1796220798.4285517,
+          "attrs": {
+            "args": {
+              "run_id": "RUN-2001"
+            },
+            "ok": false,
+            "error_code": "NOT_ACCESSIBLE",
+            "attempts": 1,
+            "evidence": [],
+            "quarantined": null
+          },
+          "latency_ms": 0.14,
+          "trace_id": "tr_292cbb607123"
+        },
+        {
+          "name": "planner.step",
+          "ts": 1796220798.4285517,
+          "attrs": {
+            "step": 2,
+            "calls": [],
+            "final": true,
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "cost_usd": 0.0
+          },
+          "latency_ms": 0.02,
+          "trace_id": "tr_292cbb607123"
+        },
+        {
+          "name": "session.end",
+          "ts": 1796220798.4285517,
+          "latency_ms": 0.0,
+          "attrs": {
+            "status": "refused",
+            "abstain_reason": null,
+            "citations": [],
+            "groundedness": null,
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "cost_usd": 0.0
+          },
+          "trace_id": "tr_292cbb607123"
+        }
+      ]
+    },
+    {
+      "title": "Unanswerable question: the agent abstains",
+      "principal": {
+        "user_id": "ana.implementer",
+        "tenant_id": "acme-health",
+        "role": "implementer",
+        "purpose": "implementation"
+      },
+      "question": "What is the pricing for the FHIR connector?",
+      "steps": [
+        {
+          "label": "ask",
+          "result": {
+            "session_id": "s_0a3cc72b4a",
+            "trace_id": "tr_18bdbe05841f",
+            "status": "abstained",
+            "answer": "I don't have approved documentation or data that answers this, so I won't guess.",
+            "citations": [],
+            "tools_called": [
+              "get_connector_capabilities",
+              "search_docs"
+            ],
+            "proposed_action": null,
+            "blocked": [],
+            "groundedness": null,
+            "planner": "offline-router",
+            "latency_ms": 2.51,
+            "usage": {
+              "input_tokens": 0,
+              "output_tokens": 0,
+              "cost_usd": 0.0,
+              "llm_calls": 0
+            }
+          }
+        }
+      ],
+      "trace": [
+        {
+          "name": "session.start",
+          "ts": 1796220798.4295526,
+          "latency_ms": 0.0,
+          "attrs": {
+            "planner": "offline-router",
+            "tenant": "acme-health",
+            "role": "implementer",
+            "purpose": "implementation",
+            "question": "What is the pricing for the FHIR connector?"
+          },
+          "trace_id": "tr_18bdbe05841f"
+        },
+        {
+          "name": "planner.step",
+          "ts": 1796220798.4295526,
+          "attrs": {
+            "step": 1,
+            "calls": [
+              "get_connector_capabilities"
+            ],
+            "final": false,
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "cost_usd": 0.0
+          },
+          "latency_ms": 0.02,
+          "trace_id": "tr_18bdbe05841f"
+        },
+        {
+          "name": "tool.get_connector_capabilities",
+          "ts": 1796220798.4295526,
+          "attrs": {
+            "args": {
+              "connector": "fhir-r4"
+            },
+            "ok": true,
+            "error_code": null,
+            "attempts": 1,
+            "evidence": [
+              "cap:fhir-r4"
+            ],
+            "quarantined": null
+          },
+          "latency_ms": 0.35,
+          "trace_id": "tr_18bdbe05841f"
+        },
+        {
+          "name": "planner.step",
+          "ts": 1796220798.4295526,
+          "attrs": {
+            "step": 2,
+            "calls": [
+              "search_docs"
+            ],
+            "final": false,
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "cost_usd": 0.0
+          },
+          "latency_ms": 0.05,
+          "trace_id": "tr_18bdbe05841f"
+        },
+        {
+          "name": "tool.search_docs",
+          "ts": 1796220798.4295526,
+          "attrs": {
+            "args": {
+              "query": "What is the pricing for the FHIR connector?",
+              "k": 4
+            },
+            "ok": true,
+            "error_code": null,
+            "attempts": 1,
+            "evidence": [
+              "DOC-CONN-FHIR#0",
+              "DOC-CONN-FHIR#3",
+              "DOC-CONN-FHIR#4",
+              "DOC-CONN-FHIR#2"
+            ],
+            "quarantined": []
+          },
+          "latency_ms": 2.3,
+          "trace_id": "tr_18bdbe05841f"
+        },
+        {
+          "name": "planner.step",
+          "ts": 1796220798.43206,
+          "attrs": {
+            "step": 3,
+            "calls": [],
+            "final": true,
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "cost_usd": 0.0
+          },
+          "latency_ms": 0.19,
+          "trace_id": "tr_18bdbe05841f"
+        },
+        {
+          "name": "session.end",
+          "ts": 1796220798.43206,
+          "latency_ms": 0.0,
+          "attrs": {
+            "status": "abstained",
+            "abstain_reason": "LOW_COVERAGE(0.50)",
+            "citations": [],
+            "groundedness": null,
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "cost_usd": 0.0
+          },
+          "trace_id": "tr_18bdbe05841f"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_tmp/
+.state/
+.env
+evals/results/traces-*.jsonl
+.pytest_cache/
+evals/results/log-*.txt

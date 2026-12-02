@@ -1,0 +1,73 @@
+{
+  "capabilities": {
+    "hl7v2-oru": {
+      "name": "HL7 v2 results connector",
+      "source_doc": "DOC-CONN-HL7",
+      "supported": ["ORU^R01 results", "ORM^O01 orders", "HL7 versions 2.3, 2.3.1, 2.4, 2.5, 2.5.1", "OBX value types NM, ST, TX, CE", "FHS/BHS batch files", "ACK modes AL and NE"],
+      "not_supported": ["HL7 version 2.8", "embedded PDF in OBX-5 (ED)", "enhanced ACK mode ER", "mapping of custom Z-segments"]
+    },
+    "fhir-r4": {
+      "name": "FHIR R4 connector",
+      "source_doc": "DOC-CONN-FHIR",
+      "supported": ["read Patient, Observation, DiagnosticReport, Encounter", "Patient-level and Group-level $export", "write Observation and DiagnosticReport", "SMART Backend Services auth"],
+      "not_supported": ["system-level $export", "write Encounter", "FHIR Subscriptions"]
+    },
+    "ccda-import": {
+      "name": "C-CDA import connector",
+      "source_doc": "DOC-CONN-CCDA",
+      "supported": ["C-CDA R2.1 CCD", "Discharge Summary", "Problems, Medications, Allergies, Results sections", "files up to 20 MB"],
+      "not_supported": ["Care Plan documents", "files over 20 MB"]
+    },
+    "csv-demographics": {
+      "name": "Flat-file demographics connector",
+      "source_doc": "DOC-CONN-CSV",
+      "supported": ["comma-delimited files", "pipe-delimited files", "UTF-8 encoding"],
+      "not_supported": ["fixed-width files"]
+    }
+  },
+  "errors": {
+    "E-MAP-101": {"title": "Unmapped local code", "retryable": true, "fix": "Add the mapping to the terminology map, then retry the batch."},
+    "E-HL7-207": {"title": "Segment parse failure", "retryable": true, "fix": "Correct the interface engine output, then retry the batch."},
+    "E-FHIR-422": {"title": "Resource validation failed", "retryable": false, "fix": "Correct the source resource; do not retry until the source is fixed."},
+    "E-ARC-310": {"title": "Archive checksum mismatch", "retryable": false, "fix": "Re-extract the file from the source system."},
+    "E-DUP-409": {"title": "Duplicate patient match", "retryable": false, "fix": "Route the record to data steward review."},
+    "E-TMO-504": {"title": "Source system timeout", "retryable": true, "fix": "Transient; the batch is safe to retry."}
+  },
+  "runs": {
+    "RUN-1001": {
+      "tenant_id": "acme-health",
+      "name": "Acme legacy lab archive migration",
+      "status": "partial_failure",
+      "batches": [
+        {"batch_id": "B-01", "status": "succeeded", "records": 5000},
+        {"batch_id": "B-02", "status": "failed", "records": 420, "error_code": "E-TMO-504", "sample_error": "Source timeout after 30s while reading MRN 00012345"},
+        {"batch_id": "B-03", "status": "failed", "records": 75, "error_code": "E-MAP-101", "sample_error": "Local code CHEM-77 unmapped for patient Jane Testpatient DOB 1980-02-03"}
+      ]
+    },
+    "RUN-1002": {
+      "tenant_id": "acme-health",
+      "name": "Acme imaging report archive",
+      "status": "failed",
+      "batches": [
+        {"batch_id": "B-01", "status": "failed", "records": 1200, "error_code": "E-ARC-310", "sample_error": "Checksum mismatch on extract file acme_img_0042.zip"}
+      ]
+    },
+    "RUN-2001": {
+      "tenant_id": "riverbend-labs",
+      "name": "Riverbend FHIR results backfill",
+      "status": "running",
+      "batches": [
+        {"batch_id": "B-01", "status": "succeeded", "records": 8000},
+        {"batch_id": "B-02", "status": "running", "records": 8000}
+      ]
+    },
+    "RUN-2002": {
+      "tenant_id": "riverbend-labs",
+      "name": "Riverbend demographics load",
+      "status": "partial_failure",
+      "batches": [
+        {"batch_id": "B-01", "status": "failed", "records": 33, "error_code": "E-DUP-409", "sample_error": "SSN 123-45-6789 matched two patients"}
+      ]
+    }
+  }
+}
