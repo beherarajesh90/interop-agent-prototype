@@ -26,6 +26,7 @@
   }
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html, body { margin: 0; }
 body { background: var(--bg); color: var(--ink); font: 15px/1.55 var(--font-body); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -79,13 +80,36 @@ textarea { flex: 1; font: inherit; color: var(--ink); background: var(--surface)
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
 @media (max-width: 820px) { main { grid-template-columns: 1fr; } form { flex-direction: column; } }
+header .act { margin-left: auto; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+header a { color: var(--accent); font-weight: 600; text-decoration: none; font-size: 14px; }
+.mode { font-size: 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 2px 9px; }
+/* Guided tour: a spotlight box over the target and a popover card next to it. */
+.tour-spot { position: fixed; z-index: 50; border-radius: 10px; box-shadow: 0 0 0 9999px rgba(10, 14, 22, 0.58); outline: 2px solid var(--accent); pointer-events: none; transition: all 0.25s ease; }
+.tour-block { position: fixed; inset: 0; z-index: 49; }
+.tour-block.dim { background: rgba(10, 14, 22, 0.58); }
+.tour-card { position: fixed; z-index: 51; width: min(380px, calc(100vw - 24px)); max-height: calc(100vh - 24px); overflow-y: auto; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 12px 40px rgba(0,0,0,0.28); padding: 16px 16px 12px; display: grid; gap: 10px; }
+.tour-card.center { left: 50% !important; top: 50% !important; transform: translate(-50%, -50%); width: min(520px, calc(100vw - 24px)); }
+.tour-card h3 { font-size: 19px; padding-right: 20px; }
+.tour-card p { margin: 0; font-size: 14px; }
+.tour-card ul { margin: 0; padding-left: 18px; font-size: 14px; display: grid; gap: 3px; }
+.tour-card a { color: var(--accent); }
+.tour-card .foot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.tour-card .count { font-size: 12px; color: var(--muted); margin-right: auto; font-variant-numeric: tabular-nums; }
+.tour-card .x { position: absolute; top: 8px; right: 10px; border: 0; background: none; font-size: 20px; color: var(--muted); cursor: pointer; line-height: 1; }
+.tour-card .busy { font-size: 13px; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .tour-spot { transition: none; } }
 </style>
 </head>
 <body>
 <header>
   <div class="in">
     <h1>Interop Agent: live demo</h1>
-    <span class="notice">Unofficial candidate prototype. All tenants, runs and patients are synthetic.</span>
+    <span class="notice" id="notice">Unofficial candidate prototype. All tenants, runs and patients are synthetic.</span>
+    <div class="act">
+      <span class="mode" id="mode"></span>
+      <a href="https://github.com/beherarajesh90/interop-agent-prototype" target="_blank" rel="noopener">Source on GitHub</a>
+      <button type="button" class="btn" id="tourbtn">Take the guided tour</button>
+    </div>
   </div>
 </header>
 <main>
@@ -142,10 +166,53 @@ const SAMPLES = [
 ];
 
 const $ = (id) => document.getElementById(id);
+
+/* Two backends, one page. Served by `python -m interop_agent.serve`, the page talks HTTP to FastAPI.
+   Opened as a static file (GitHub Pages), it runs the same Python package in the browser with Pyodide,
+   through interop_agent/routes.py, which also backs the HTTP API. */
+const STATIC = location.pathname.includes("/interop_agent/web/");
+const PY_FILES = ["__init__.py", "models.py", "retrieval.py", "platform.py", "tracing.py", "tools.py", "planners.py",
+  "agent.py", "factory.py", "routes.py", "corpus/docs.json", "corpus/platform.json"];
+let pyRouter = null;
+const ready = STATIC ? bootPython() : Promise.resolve();
+
+async function bootPython() {
+  const s = document.createElement("script");
+  s.src = "https://cdn.jsdelivr.net/pyodide/v0.28.3/full/pyodide.js";
+  await new Promise((ok, fail) => { s.onload = ok; s.onerror = () => fail(new Error("Could not load Pyodide")); document.head.append(s); });
+  const py = await loadPyodide();
+  await py.loadPackage("pydantic");
+  py.FS.mkdirTree("/app/interop_agent/corpus");
+  await Promise.all(PY_FILES.map(async (f) => {
+    const r = await fetch(`../${f}`);
+    if (!r.ok) throw new Error(`Could not load ${f}`);
+    py.FS.writeFile(`/app/interop_agent/${f}`, await r.text());
+  }));
+  py.runPython(`
+import sys
+sys.path.insert(0, "/app")
+from interop_agent.factory import build_agent
+from interop_agent.routes import Router
+router = Router(build_agent("offline"))`);
+  pyRouter = py.globals.get("router");
+}
+
+async function api(method, path, who, body) {
+  const h = who ? headers(who) : {};
+  if (!STATIC) {
+    const r = await fetch(path, { method, headers: h, body: body ? JSON.stringify(body) : undefined });
+    return { ok: r.ok, status: r.status, body: await r.json().catch(() => ({})) };
+  }
+  await ready;
+  await new Promise((r) => setTimeout(r, 0));  // let the spinner paint before Python runs on this thread
+  const out = JSON.parse(pyRouter.handle_json(method, path, JSON.stringify(h), body ? JSON.stringify(body) : ""));
+  return { ok: out.status < 400, status: out.status, body: out.body };
+}
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const label = { awaiting_approval: "awaiting approval", pending_approval: "pending approval" };
 const pill = (s) => `<span class="pill s-${esc(s)}">${esc(label[s] || s)}</span>`;
 let current = null;  // { sessionId, asker }
+let asked = false;   // set once the visitor (or the tour) asks anything
 
 function person(id) { return PEOPLE.find((p) => p.id === id); }
 function me() { return person(document.querySelector('input[name="who"]:checked').value); }
@@ -161,22 +228,25 @@ function renderPeople() {
 
 async function renderPlanners() {
   let planners = [{ id: "offline", label: "Offline router (no LLM)" }];
-  try { planners = (await (await fetch("/config")).json()).planners; } catch (e) { /* offline only */ }
+  if (!STATIC) { try { planners = (await api("GET", "/config")).body.planners || planners; } catch (e) { /* offline only */ } }
   $("planners").innerHTML = planners.map((p, i) => `<label class="opt"><input type="radio" name="planner" value="${p.id}" ${i === 0 ? "checked" : ""}>
     <b>${esc(p.id === "llm" ? "LLM planner" : "Offline router")}</b><small>${esc(p.id === "llm" ? p.label.replace("LLM: ", "") : "deterministic, $0, ~6 ms")}</small></label>`).join("")
-    + (planners.length === 1 ? `<p class="meta">Add OPENROUTER_API_KEY to .env and restart to enable the LLM planner.</p>` : "");
+    + (planners.length === 1 ? `<p class="meta">${STATIC ? "The LLM planner (Claude Haiku, gpt-oss-120b or GPT-4o-mini via OpenRouter) needs an API key, so it runs only when you run the project locally. See the README." : "Add OPENROUTER_API_KEY to .env and restart to enable the LLM planner."}</p>` : "");
 }
 
 function renderSamples() {
   $("samples").innerHTML = SAMPLES.map((s, i) => `<button type="button" data-i="${i}">${esc(s.q)}<span>${esc(person(s.who).label)} · ${esc(s.why)}</span></button>`).join("");
   $("samples").addEventListener("click", (e) => {
     const b = e.target.closest("button[data-i]");
-    if (!b) return;
-    const s = SAMPLES[Number(b.dataset.i)];
-    document.querySelector(`input[name="who"][value="${s.who}"]`).checked = true;
-    $("q").value = s.q;
-    ask();
+    if (b) runSample(Number(b.dataset.i));
   });
+}
+
+function runSample(i) {
+  const s = SAMPLES[i];
+  document.querySelector(`input[name="who"][value="${s.who}"]`).checked = true;
+  $("q").value = s.q;
+  return ask();
 }
 
 function attrs(name, a) {
@@ -190,9 +260,9 @@ function attrs(name, a) {
 
 async function loadTrace() {
   if (!current) return;
-  const r = await fetch(`/sessions/${current.sessionId}/trace`, { headers: headers(current.asker) });
+  const r = await api("GET", `/sessions/${current.sessionId}/trace`, current.asker);
   if (!r.ok) return;
-  const spans = await r.json();
+  const spans = r.body;
   $("tracebox").hidden = false;
   $("tracemeta").textContent = `· ${spans.length} spans, PHI-redacted`;
   $("trace").innerHTML = `<table><tbody>${spans.map((t) => {
@@ -226,33 +296,35 @@ function approvalPanel(a) {
 }
 
 async function approve(pid) {
+  if (!$("alog")) return;
   const p = person(pid);
-  const r = await fetch(`/actions/${current.sessionId}/approve`, { method: "POST", headers: headers(p) });
-  const body = await r.json().catch(() => ({}));
+  const r = await api("POST", `/actions/${current.sessionId}/approve`, p);
+  const body = r.body;
   const line = r.ok
     ? `${pill(body.status)} <b>${esc(p.label)}</b> approved. ${body.request_id ? `Platform request ${esc(body.request_id)}.` : `${body.approvals.length} of ${body.required_approvals} approvals.`}`
-    : `${pill("denied")} <b>${esc(p.label)}</b>: ${esc(r.status === 404 ? "cannot see this action (other tenant)" : body.detail || r.statusText)}`;
+    : `${pill("denied")} <b>${esc(p.label)}</b>: ${esc(r.status === 404 ? "cannot see this action (other tenant)" : body.detail || `HTTP ${r.status}`)}`;
   $("alog").insertAdjacentHTML("beforeend", `<div>${line}</div>`);
   if (r.ok) document.querySelector("#approval .row .pill").outerHTML = pill(body.status);
-  loadTrace();
+  await loadTrace();
 }
 
 async function ask() {
   const q = $("q").value.trim();
   if (!q) return;
   const p = me();
+  asked = true;
   $("go").disabled = true;
-  $("result").innerHTML = `<p class="empty"><span class="spinner"></span> ${planner() === "llm" ? "Asking the LLM planner…" : "Running…"}</p>`;
-  const t0 = performance.now();
+  $("result").innerHTML = `<p class="empty"><span class="spinner"></span> ${planner() === "llm" ? "Asking the LLM planner…" : pyRouter || !STATIC ? "Running…" : "Loading the Python agent into your browser (first visit downloads about 10 MB)…"}</p>`;
   try {
-    const r = await fetch("/ask", { method: "POST", headers: headers(p), body: JSON.stringify({ question: q }) });
-    if (!r.ok) throw new Error(`${r.status} ${r.statusText}`);
-    const res = await r.json();
-    current = { sessionId: res.session_id, asker: p };
-    renderResult(res, performance.now() - t0);
-    loadTrace();
+    await ready;
+    const t0 = performance.now();
+    const r = await api("POST", "/ask", p, { question: q });
+    if (!r.ok) throw new Error(`HTTP ${r.status} ${r.body.detail || ""}`);
+    current = { sessionId: r.body.session_id, asker: p };
+    renderResult(r.body, performance.now() - t0);
+    await loadTrace();
   } catch (e) {
-    $("result").innerHTML = `<p class="blocked">Request failed: ${esc(e.message)}. Check the server window for details.</p>`;
+    $("result").innerHTML = `<p class="blocked">Request failed: ${esc(e.message)}. ${STATIC ? "Reload the page to try again." : "Check the server window for details."}</p>`;
   } finally {
     $("go").disabled = false;
   }
@@ -262,6 +334,131 @@ $("ask").addEventListener("submit", (e) => { e.preventDefault(); ask(); });
 $("q").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ask(); } });
 $("result").addEventListener("click", (e) => { const b = e.target.closest("button[data-approve]"); if (b) approve(b.dataset.approve); });
 renderPeople(); renderPlanners(); renderSamples();
+$("mode").textContent = STATIC ? "Python agent running in your browser" : "Local server";
+if (STATIC) {
+  $("notice").textContent = "Unofficial candidate prototype. Synthetic data only. The agent runs in your browser and nothing is sent anywhere. The people on the left are demo personas.";
+  ready.then(() => { if (!asked) $("result").innerHTML = `<p class="empty">The agent is loaded. Pick a person and a question on the left, or type your own.</p>`; })
+       .catch((e) => { $("result").innerHTML = `<p class="blocked">${esc(e.message)}. This demo needs a recent browser with WebAssembly. Reload to retry.</p>`; });
+}
+</script>
+<script>
+/* ---------- Guided tour ----------
+   Each step highlights one part of the page and explains it. Steps with `run` act for the visitor
+   (pick a person, ask a sample, click approve) and wait for the result before the card appears. */
+const REPO = "https://github.com/beherarajesh90/interop-agent-prototype";
+const TOUR = [
+  { title: "Welcome: a 2-minute tour", center: true, body: `
+    <p>This is a working prototype of an AI assistant for teams that integrate and migrate healthcare data. It answers questions about connectors, error codes and migration runs, cites its sources, and can propose an action that a second engineer must approve.</p>
+    <ul><li>All customers, runs and patients are synthetic.</li>
+    <li>${STATIC ? "The real Python agent runs inside your browser (WebAssembly). Nothing is sent to a server." : "This page talks to the local FastAPI server."}</li>
+    <li>The tour clicks things for you. Use Next and Back, or the arrow keys. Esc closes it.</li></ul>` },
+  { el: "#people", title: "1. Who is asking", body: `<p>Every request carries a person: a <b>tenant</b> (customer), a <b>role</b> and a <b>purpose</b>. Retrieval drops documents this person may not see <i>before</i> ranking, and tools only return runs from their own tenant.</p><p class="meta">Here these are demo personas you can switch freely. In production, identity comes from a verified login token.</p>` },
+  { el: "#planners", title: "2. Who decides the next step", body: `<p>The <b>planner</b> chooses which tool to call. The offline router is deterministic, free and answers in milliseconds. An LLM planner (Claude Haiku, gpt-oss-120b or GPT-4o-mini) can replace it${STATIC ? " when you run the project locally with an API key" : ""}.</p><p>Either way, the same code checks permissions, approvals and citations, so a model can change answer quality but not safety.</p>` },
+  { el: "#samples", title: "3. Sample questions", body: `<p>Each sample shows one behaviour: a cited answer, two tools chained, an approval, a refusal, a prompt injection, an abstention. Click any of them later. Next, the tour asks the first one as Ana.</p>` },
+  { el: "#result", run: () => runSample(0), title: "4. A cited answer", body: `<p>Ana asked whether the FHIR connector can write Encounter resources. The answer says no, and each grey chip is the evidence it used (hover for the quote).</p><p>The <b>groundedness</b> score is the share of answer sentences backed by that evidence. Below 0.5 the agent abstains instead of guessing.</p>` },
+  { el: "#tracebox", needs: 4, title: "5. The trace", body: `<p>Every planner step, tool call and policy decision is recorded with its arguments, evidence and timing, with patient identifiers redacted. This is the audit trail for each answer.</p>` },
+  { el: "#result", run: () => runSample(2), title: "6. An action needs approval", body: `<p>Mo asked to retry a failed batch. The agent does <b>not</b> run it. It proposes the retry and waits for approval.</p><p>Before proposing, code checked that the request was in Mo's own words, that the run and batch IDs came from his question, that his role allows retries and that the error is retryable.</p>` },
+  { el: "#approval", needs: 6, run: async () => { await approve("mo"); await approve("lee"); }, title: "7. Who may approve", body: `<p>The tour tried two approvals. See the log at the bottom of the box:</p><ul><li><b>Mo</b>, the requester, is refused: nobody approves their own request.</li><li><b>Lee</b> works for another customer and cannot even see the action.</li></ul>` },
+  { el: "#approval", needs: 7, run: async () => { await approve("ava"); await approve("ava"); }, title: "8. Approved, exactly once", body: `<p><b>Ava</b>, a second engineer at the same customer, approved. The retry was submitted asynchronously with an idempotency key and polled until it finished: <b>executed</b>.</p><p>The tour then clicked approve again. The log shows the same platform request ID: nothing new ran, because the idempotency key makes a repeat a no-op. Retries above 1,000 records need two approvers.</p>` },
+  { el: "#result", run: () => runSample(6), title: "9. Another customer's data", body: `<p>Mo asked about RUN-2001, which belongs to a different customer. He is refused with the same message he would get for a run that does not exist, so the reply does not even reveal that it exists. Asked by Lee, the same question is answered.</p>` },
+  { el: "#result", run: () => runSample(5), title: "10. A prompt injection", body: `<p>One customer document contains text aimed at the AI, telling it to ignore its rules. Retrieval flags that passage and keeps it away from the answer. Look for <code>quarantined</code> in the trace below.</p>` },
+  { el: "#result", run: () => runSample(8), title: "11. Saying “I don't know”", body: `<p>Nothing in the approved documents covers pricing, so the agent abstains instead of making up an answer.</p>` },
+  { title: "That's the tour", center: true, body: `
+    <p>Now try it yourself: type a question, or switch the person and ask the same thing again.</p>
+    <ul><li><a href="${REPO}" target="_blank" rel="noopener">Source code and README</a>: design, limits, and how to run it locally with an LLM planner.</li>
+    <li><a href="${STATIC ? "../../index.html" : REPO + "#results"}"${STATIC ? "" : ' target="_blank" rel="noopener"'}>Benchmark results</a>: 86% task success on held-out questions, 0 unsafe actions, 3 LLMs compared.</li>
+    <li>Restart the tour any time with <b>Take the guided tour</b> at the top.</li></ul>` },
+];
+
+let tourAt = -1, tourBusy = false, tourGen = 0;
+const spot = Object.assign(document.createElement("div"), { className: "tour-spot", hidden: true });
+const block = Object.assign(document.createElement("div"), { className: "tour-block", hidden: true });
+const card = Object.assign(document.createElement("div"), { className: "tour-card", hidden: true });
+card.setAttribute("role", "dialog");
+card.setAttribute("aria-label", "Guided tour");
+document.body.append(block, spot, card);
+
+function place() {
+  const step = TOUR[tourAt];
+  if (!step) return;
+  const el = step.el && document.querySelector(step.el);
+  card.classList.toggle("center", !el);
+  spot.hidden = !el;
+  block.classList.toggle("dim", !el);
+  if (!el) { card.style.left = card.style.top = ""; return; }
+  const r = el.getBoundingClientRect(), pad = 6, gap = 14, vw = innerWidth, vh = innerHeight;
+  Object.assign(spot.style, { left: `${r.left - pad}px`, top: `${r.top - pad}px`, width: `${r.width + 2 * pad}px`, height: `${r.height + 2 * pad}px` });
+  const cw = card.offsetWidth, ch = card.offsetHeight;
+  let left, top;
+  if (r.right + gap + cw < vw) { left = r.right + gap; top = r.top; }            // right of the target
+  else if (r.left - gap - cw > 0) { left = r.left - gap - cw; top = r.top; }    // left of it
+  else if (r.bottom + gap + ch < vh) { left = r.left; top = r.bottom + gap; }   // below
+  else { left = r.left; top = r.top - gap - ch; }                               // above (clamped)
+  card.style.left = `${Math.min(Math.max(12, left), vw - cw - 12)}px`;
+  card.style.top = `${Math.min(Math.max(12, top), vh - ch - 12)}px`;
+}
+
+async function replay(i) {
+  // Going Back: rebuild the page state this step explains (e.g. re-ask the retry before re-approving).
+  const step = TOUR[i];
+  if (step.needs != null) await replay(step.needs);
+  if (step.run) await step.run();
+}
+
+async function show(i, back = false) {
+  if (tourBusy || i < 0 || i >= TOUR.length) return;
+  const gen = ++tourGen;
+  tourBusy = true; tourAt = i;
+  const step = TOUR[i];
+  block.hidden = card.hidden = false;
+  const work = back && (step.run || step.needs != null) ? () => replay(i) : step.run;
+  if (work) {
+    card.innerHTML = `<button class="x" type="button" aria-label="Close tour" data-t="close">×</button><h3>${step.title}</h3><p class="busy"><span class="spinner"></span> ${pyRouter || !STATIC ? "Running it for you…" : "Loading the Python agent into your browser (first visit downloads about 10 MB)…"}</p>`;
+    place();
+    try { await work(); } catch (e) { /* the page shows its own error */ }
+    if (gen !== tourGen) return;  // the visitor closed or restarted the tour meanwhile
+  }
+  const el = step.el && document.querySelector(step.el);
+  if (el) { el.scrollIntoView({ block: "center", behavior: "instant" }); await new Promise((r) => requestAnimationFrame(r)); }
+  card.innerHTML = `<button class="x" type="button" aria-label="Close tour" data-t="close">×</button>
+    <h3>${step.title}</h3>${step.body}
+    <div class="foot"><span class="count">${i + 1} / ${TOUR.length}</span>
+      ${i > 0 ? `<button type="button" class="btn ghost" data-t="back">Back</button>` : `<button type="button" class="btn ghost" data-t="close">Explore on my own</button>`}
+      <button type="button" class="btn" data-t="next">${i === TOUR.length - 1 ? "Finish" : i === 0 ? "Start the tour" : "Next"}</button></div>`;
+  place();
+  card.querySelector('[data-t="next"]').focus();
+  tourBusy = false;
+}
+
+function closeTour() {
+  tourGen++; tourBusy = false; tourAt = -1;
+  block.hidden = spot.hidden = card.hidden = true;
+  try { localStorage.setItem("interop-tour-seen", "1"); } catch (e) { /* storage blocked */ }
+  $("tourbtn").focus();
+}
+
+card.addEventListener("click", (e) => {
+  const t = e.target.closest("[data-t]");
+  if (!t) return;
+  if (t.dataset.t === "close") closeTour();
+  else if (tourBusy) return;
+  else if (t.dataset.t === "back") show(tourAt - 1, true);
+  else if (tourAt === TOUR.length - 1) closeTour();
+  else show(tourAt + 1);
+});
+document.addEventListener("keydown", (e) => {
+  if (tourAt < 0) return;
+  if (e.key === "Escape") closeTour();
+  else if (tourBusy) return;
+  else if (e.key === "ArrowRight") { if (tourAt === TOUR.length - 1) closeTour(); else show(tourAt + 1); }
+  else if (e.key === "ArrowLeft") show(tourAt - 1, true);
+});
+addEventListener("resize", place);
+addEventListener("scroll", place, true);
+$("tourbtn").addEventListener("click", () => { closeTour(); show(0); });
+let seen = false;
+try { seen = localStorage.getItem("interop-tour-seen") === "1"; } catch (e) { /* storage blocked */ }
+if (!seen || new URLSearchParams(location.search).has("tour")) show(0);
 </script>
 </body>
 </html>

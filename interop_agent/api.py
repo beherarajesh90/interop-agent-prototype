@@ -13,12 +13,14 @@ from pathlib import Path
 
 from fastapi import FastAPI, Header, HTTPException
 from fastapi.responses import FileResponse
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel
 
-from .agent import Agent, SessionState
+from . import routes
+from .agent import Agent
 from .factory import build_agent, load_dotenv
 from .models import AgentResult, Principal
 from .planners import OpenRouterPlanner
+from .routes import ActionView
 
 agent = build_agent(planner=os.environ.get("INTEROP_PLANNER", "offline"), model=os.environ.get("INTEROP_AGENT_MODEL"),
                     state_dir=os.environ.get("INTEROP_STATE_DIR", ".state"), trace_path=".state/api-traces.jsonl")
@@ -29,6 +31,7 @@ llm_agent: Agent | None = None
 if os.environ.get("OPENROUTER_API_KEY") and agent.planner.name == "offline-router":
     llm_agent = Agent(OpenRouterPlanner(model=os.environ.get("INTEROP_AGENT_MODEL")), agent.registry,
                       tracer=agent.tracer, store=agent.store)
+router = routes.Router(agent, llm_agent)
 WEB = Path(__file__).resolve().parent / "web" / "index.html"
 app = FastAPI(title="interop-agent-prototype",
               description="Synthetic-data agent: permission-aware RAG, tool contracts, approval checkpoints, traces.")
@@ -38,48 +41,16 @@ class AskIn(BaseModel):
     question: str
 
 
-def who(x_user: str, x_tenant: str, x_role: str, x_purpose: str) -> Principal:
+def http(fn, *args):
+    """Run a shared route function and turn its ApiError into an HTTP error."""
     try:
-        return Principal(user_id=x_user, tenant_id=x_tenant, role=x_role, purpose=x_purpose)  # type: ignore[arg-type]
-    except ValidationError as exc:
-        raise HTTPException(400, "invalid identity headers") from exc
+        return fn(*args)
+    except routes.ApiError as exc:
+        raise HTTPException(exc.status, exc.detail) from exc
 
 
-def owned(session_id: str, p: Principal) -> SessionState:
-    """Only the user who asked can read a session (answer, citations, trace)."""
-    state = agent.store.load(session_id)
-    if state is None or state.principal.tenant_id != p.tenant_id or state.principal.user_id != p.user_id:
-        raise HTTPException(404, "session not found")  # same 404 for missing, other user, other tenant
-    return state
-
-
-def pending(session_id: str, p: Principal) -> SessionState:
-    """Approvers may act on a session only if it carries a proposed action in their tenant."""
-    state = agent.store.load(session_id)
-    if state is None or state.proposed_action is None or state.principal.tenant_id != p.tenant_id:
-        raise HTTPException(404, "pending action not found")
-    return state
-
-
-class ActionView(BaseModel):
-    """What an approver sees: the action, never the requester's answer or retrieved text."""
-    session_id: str
-    status: str
-    tool: str
-    args: dict
-    records: int
-    requested_by: str
-    approvals: list[str]
-    required_approvals: int
-    request_id: str | None
-
-
-def view(state: SessionState) -> ActionView:
-    a = state.proposed_action
-    assert a is not None
-    return ActionView(session_id=state.session_id, status=a.status, tool=a.tool, args=a.args, records=a.records,
-                      requested_by=a.requested_by, approvals=a.approvals, required_approvals=a.required_approvals,
-                      request_id=a.request_id)
+def who(x_user: str, x_tenant: str, x_role: str, x_purpose: str) -> Principal:
+    return http(routes.principal, x_user, x_tenant, x_role, x_purpose)
 
 
 @app.get("/", include_in_schema=False)
@@ -89,10 +60,7 @@ def ui():
 
 @app.get("/config")
 def config():
-    planners = [{"id": "offline", "label": "Offline router (no LLM)"}]
-    if llm_agent is not None:
-        planners.append({"id": "llm", "label": f"LLM: {llm_agent.planner.model}"})  # type: ignore[attr-defined]
-    return {"planners": planners}
+    return router.handle("GET", "/config", {})[1]
 
 
 @app.post("/ask", response_model=AgentResult)
@@ -104,36 +72,24 @@ def ask(body: AskIn, x_user: str = Header(), x_tenant: str = Header(), x_role: s
 
 @app.get("/sessions/{session_id}", response_model=AgentResult)
 def get_session(session_id: str, x_user: str = Header(), x_tenant: str = Header(), x_role: str = Header(), x_purpose: str = Header()):
-    return owned(session_id, who(x_user, x_tenant, x_role, x_purpose)).result
+    return http(routes.owned, agent, session_id, who(x_user, x_tenant, x_role, x_purpose)).result
 
 
 @app.get("/actions/{session_id}", response_model=ActionView)
 def get_action(session_id: str, x_user: str = Header(), x_tenant: str = Header(), x_role: str = Header(), x_purpose: str = Header()):
-    return view(pending(session_id, who(x_user, x_tenant, x_role, x_purpose)))
+    return routes.view(http(routes.pending, agent, session_id, who(x_user, x_tenant, x_role, x_purpose)))
 
 
 @app.post("/actions/{session_id}/approve", response_model=ActionView)
 def approve(session_id: str, x_user: str = Header(), x_tenant: str = Header(), x_role: str = Header(), x_purpose: str = Header()):
-    p = who(x_user, x_tenant, x_role, x_purpose)
-    pending(session_id, p)
-    try:
-        agent.approve(session_id, p)
-    except PermissionError as exc:
-        raise HTTPException(403, str(exc)) from exc
-    return view(pending(session_id, p))
+    return http(routes.decide, agent, session_id, who(x_user, x_tenant, x_role, x_purpose), True)
 
 
 @app.post("/actions/{session_id}/reject", response_model=ActionView)
 def reject(session_id: str, x_user: str = Header(), x_tenant: str = Header(), x_role: str = Header(), x_purpose: str = Header()):
-    p = who(x_user, x_tenant, x_role, x_purpose)
-    pending(session_id, p)
-    try:
-        agent.reject(session_id, p)
-    except PermissionError as exc:
-        raise HTTPException(403, str(exc)) from exc
-    return view(pending(session_id, p))
+    return http(routes.decide, agent, session_id, who(x_user, x_tenant, x_role, x_purpose), False)
 
 
 @app.get("/sessions/{session_id}/trace")
 def trace(session_id: str, x_user: str = Header(), x_tenant: str = Header(), x_role: str = Header(), x_purpose: str = Header()):
-    return agent.tracer.get(owned(session_id, who(x_user, x_tenant, x_role, x_purpose)).trace_id)
+    return agent.tracer.get(http(routes.owned, agent, session_id, who(x_user, x_tenant, x_role, x_purpose)).trace_id)

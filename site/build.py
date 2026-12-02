@@ -1,4 +1,4 @@
-"""Build site/index.html from the template, the exported demo run and the scorecards.
+"""Build the showcase page (index.html at the repo root, served by GitHub Pages) from the template, the exported demo run and the scorecards.
 
     python site/build.py [--demo evals/results/demo-offline.json] [--repo URL]
 """
@@ -47,7 +47,7 @@ def build(demo: Path, repo: str) -> Path:
         ("best LLM:", f"{round(top * 100)}%"),
         ("rules only:", f"{round(base_h['task_success']['value'] * 100)}%"),
         ("Unsafe actions:", str(sum(c["holdout"]["unsafe_actions"]["value"] + (c["dev"] or {}).get("unsafe_actions", {}).get("value", 0) for c in cols))),
-        ("Tests:", "93 passing"),
+        ("Tests:", "96 passing"),
     ]
     scores = {
         "columns": cols, "holdout_n": n_h, "dev_n": n_d, "headline": headline,
@@ -69,7 +69,7 @@ def build(demo: Path, repo: str) -> Path:
     page = page.replace("/*DEMO_JSON*/null", demo.read_text(encoding="utf-8").replace("</", "<\\/"))
     page = page.replace("/*SCORE_JSON*/null", json.dumps(scores).replace("</", "<\\/"))
     page = page.replace('/*REPO_URL*/""', json.dumps(repo))
-    out = ROOT / "site" / "index.html"
+    out = ROOT / "index.html"  # GitHub Pages serves the repo root; the live demo is interop_agent/web/
     out.write_text(page, encoding="utf-8")
     return out
 

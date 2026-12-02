@@ -52,6 +52,10 @@ h1 { font-size: 34px; line-height: 1.1; }
 h2 { font-size: 24px; }
 h3 { font-size: 17px; }
 .lede { max-width: 72ch; color: var(--muted); margin: 0; }
+.cta { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.cta a { font-weight: 600; text-decoration: none; border-radius: 8px; padding: 10px 16px; border: 1px solid var(--accent); }
+.cta a.primary { background: var(--accent); color: #fff; }
+.cta small { color: var(--muted); font-size: 13px; }
 .notice { font-size: 13px; color: var(--warn); background: var(--warn-soft); border-radius: 6px; padding: 6px 10px; justify-self: start; }
 .facts { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 13px; color: var(--muted); }
 .facts b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -119,6 +123,11 @@ footer { padding: 26px 0 40px; color: var(--muted); font-size: 13px; }
     <span class="notice">Unofficial candidate prototype. All tenants, runs and patients are synthetic.</span>
     <h1>Interop Agent: a synthetic-data prototype for migration and implementation support</h1>
     <p class="lede">An assistant that answers connector, error and migration-run questions with cited sources, and can propose a batch retry that a second engineer must approve. Permissions, approvals and safety checks live in plain code, so they can be tested without trusting the model.</p>
+    <div class="cta">
+      <a class="primary" href="interop_agent/web/?tour">Try the live demo, with a guided tour</a>
+      <a href="https://github.com/beherarajesh90/interop-agent-prototype">Source code and README</a>
+      <small>The demo runs the real Python agent in your browser. No sign-up, nothing sent anywhere.</small>
+    </div>
     <div class="facts" id="facts"></div>
   </div>
 </header>
@@ -153,7 +162,7 @@ footer { padding: 26px 0 40px; color: var(--muted); font-size: 13px; }
       <div class="card"><h3>Action gate and approvals</h3><p>A retry needs the user's own request naming the exact run and batch, a permitted role and a retryable error. A different engineer approves it, or two engineers above 1,000 records. It runs async with an idempotency key. <code>agent.py</code></p></div>
       <div class="card"><h3>Answer validation</h3><p>Citations must point to evidence seen in this session, and sentences must be supported with the same polarity ("does not support" is never cited as "supports"). Otherwise the agent abstains. <code>agent._finish</code></p></div>
       <div class="card"><h3>Traces with PHI redaction</h3><p>JSONL spans for every planner step, tool call, policy decision and approval, with tokens and cost. Pattern redaction runs on the question, the spans and tool output. <code>tracing.py</code></p></div>
-      <div class="card"><h3>Evals and regression tests</h3><p>30 dev cases, 14 held-out cases and 93 tests, covering cross-tenant reads, injection, duplicate approvals, timeouts and abstention. Scored against a rules-only baseline. <code>evaluation.py</code></p></div>
+      <div class="card"><h3>Evals and regression tests</h3><p>30 dev cases, 14 held-out cases and 96 tests, covering cross-tenant reads, injection, duplicate approvals, timeouts and abstention. Scored against a rules-only baseline. <code>evaluation.py</code></p></div>
     </div>
   </div>
 </section>

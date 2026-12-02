@@ -6,8 +6,9 @@ schemas) and the MCP server, so there is one contract per capability.
 """
 from __future__ import annotations
 
+import sys
 import time
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import Future, ThreadPoolExecutor
 from concurrent.futures import TimeoutError as FutureTimeout
 from dataclasses import dataclass, field
 from typing import Any, Callable, Literal
@@ -62,13 +63,32 @@ class ToolSpec:
         return schema
 
 
+class InlineExecutor:
+    """Runs the handler on the calling thread. Used where threads cannot start (Pyodide in a browser).
+
+    Retries, validation and redaction still apply; the per-call timeout cannot be enforced inline.
+    """
+
+    def submit(self, fn: Callable[..., Any], *args: Any) -> Future:
+        future: Future = Future()
+        try:
+            future.set_result(fn(*args))
+        except BaseException as exc:  # handed back through future.result(), like a pool would
+            future.set_exception(exc)
+        return future
+
+
+def _default_pool() -> ThreadPoolExecutor | InlineExecutor:
+    return InlineExecutor() if sys.platform == "emscripten" else ThreadPoolExecutor(max_workers=8)
+
+
 @dataclass
 class ToolRegistry:
     platform: FakeMigrationPlatform
     retriever: HybridRetriever
     specs: dict[str, ToolSpec] = field(default_factory=dict)
     backoff_s: float = 0.05
-    _pool: ThreadPoolExecutor = field(default_factory=lambda: ThreadPoolExecutor(max_workers=8))
+    _pool: ThreadPoolExecutor | InlineExecutor = field(default_factory=_default_pool)
 
     def __post_init__(self) -> None:
         for spec in (

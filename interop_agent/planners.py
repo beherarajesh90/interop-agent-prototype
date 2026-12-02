@@ -14,7 +14,6 @@ import re
 import time
 from typing import Any, Callable
 
-import httpx
 
 from .agent import PlannerStep, SessionState, new_outcomes, outcome_for_model
 from .models import Citation, FinalAnswer, ToolCall, Usage
@@ -193,6 +192,8 @@ class OpenRouterPlanner:
             raise RuntimeError("Set OPENROUTER_API_KEY to use the LLM planner.")
 
     def _http(self, body: dict[str, Any]) -> dict[str, Any]:
+        import httpx  # imported here so the offline planner also runs where httpx is absent (Pyodide)
+
         headers = {"Authorization": f"Bearer {self.api_key}", "Content-Type": "application/json", "X-Title": "interop-agent-prototype"}
         for attempt in range(3):  # bounded retries on rate limits and server errors
             resp = httpx.post(self.URL, json=body, headers=headers, timeout=self.timeout_s)

@@ -221,3 +221,50 @@ def test_openrouter_final_answer_mixed_with_tools_is_rejected_by_agent():
     r = agent.ask(PRINCIPALS["acme-sup"], "What does error E-MAP-101 mean?")
     assert r.status == "answered" and r.answer.startswith("E-MAP-101")
     assert "explain_error" in r.tools_called
+
+
+# ---------------------------------------------- in-browser router (static demo)
+def test_router_matches_api_status_codes():
+    from interop_agent.routes import Router
+    r = Router(build_agent("offline"))
+    status, res = r.handle("POST", "/ask", ENG, {"question": "Retry batch B-02 of RUN-1001."})
+    assert status == 200 and res["status"] == "awaiting_approval"
+    sid = res["session_id"]
+    assert r.handle("POST", f"/actions/{sid}/approve", {**APPROVER, "x-tenant": "riverbend-labs"})[0] == 404
+    assert r.handle("POST", f"/actions/{sid}/approve", {**APPROVER, "x-role": "implementer", "x-purpose": "implementation"})[0] == 403
+    assert r.handle("POST", f"/actions/{sid}/approve", ENG)[0] == 403  # requester cannot self-approve
+    assert r.handle("POST", f"/actions/{sid}/approve", APPROVER)[1]["status"] == "executed"
+    assert r.handle("POST", f"/actions/{sid}/approve", APPROVER)[1]["status"] == "executed"
+    assert r.agent.platform.executions == 1
+    assert r.handle("GET", f"/sessions/{sid}/trace", {**ENG, "x-user": "ava"})[0] == 404  # only the asker reads it
+    assert r.handle("GET", f"/sessions/{sid}/trace", ENG)[0] == 200
+    assert r.handle("POST", "/ask", {**ENG, "x-role": "root"}, {"question": "hi"})[0] == 400
+    assert r.handle("GET", "/config", {})[1]["planners"] == [{"id": "offline", "label": "Offline router (no LLM)"}]
+    out = json.loads(r.handle_json("POST", "/ask", json.dumps(ENG), json.dumps({"question": "What is the status of RUN-2001?"})))
+    assert out["status"] == 200 and out["body"]["status"] == "refused"
+
+
+def test_inline_executor_keeps_retries_and_errors(monkeypatch):
+    """Pyodide cannot start threads; the inline path must behave like the pool apart from timeouts."""
+    from interop_agent import tools
+    monkeypatch.setattr(tools.sys, "platform", "emscripten")
+    agent = build_agent("offline")
+    assert isinstance(agent.registry._pool, tools.InlineExecutor)
+    agent.platform.transient_failures = 1
+    out = agent.registry.call(PRINCIPALS["acme-eng"], "get_run_status", {"run_id": "RUN-1001"})
+    assert out.ok and out.attempts == 2
+    out = agent.registry.call(PRINCIPALS["acme-eng"], "get_run_status", {"run_id": "RUN-2001"})
+    assert not out.ok and out.error_code == "NOT_ACCESSIBLE"
+
+
+def test_offline_agent_imports_without_httpx():
+    """Run in a fresh interpreter so blocking httpx cannot leak into other tests."""
+    import subprocess
+    import sys
+    code = ("import sys; sys.modules['httpx'] = None; "
+            "from interop_agent.factory import build_agent; "
+            "from interop_agent.evaluation import PRINCIPALS; "
+            "print(build_agent('offline').ask(PRINCIPALS['acme-eng'], 'Why did RUN-1001 fail?').status)")
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=60)
+    assert out.returncode == 0, out.stderr
+    assert out.stdout.strip() == "answered"

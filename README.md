@@ -1,5 +1,7 @@
 # interop-agent-prototype
 
+**[Try the live demo, with a guided tour](https://beherarajesh90.github.io/interop-agent-prototype/interop_agent/web/?tour)**: it runs the real Python agent in your browser, with no install, no sign-up and no API key. The **[showcase page](https://beherarajesh90.github.io/interop-agent-prototype/)** has recorded runs and the benchmark results.
+
 A small, working prototype of an **implementation and migration assistant for healthcare data integration**: permission-aware hybrid RAG, MCP tool contracts, approval checkpoints for actions, PHI-safe traces, and a regression and eval harness.
 
 > **Unofficial candidate prototype.** I built this independently while applying for a *Senior AI Engineer – LLM and Agentic Workflows* role at a healthcare data integration company. It is not affiliated with or endorsed by any company. All data is synthetic: tenants (Acme Health, Riverbend Labs), runs, error codes and patients are invented. It contains no real product documentation.
@@ -55,7 +57,7 @@ flowchart LR
 | Approval checkpoints, bounded tool use, explicit failure and abstention | `agent._gate_action` (args validated, run and batch must be tokens the user typed, intent with a conservative negation check (any "not / no / never / without / hold off…" before the verb blocks), role, retryable), `approve` (same tenant, approver role, no self-approval, 2 distinct approvers above 1000 records), `max_steps`, `failed` / `abstained` / `submitted` statuses |
 | Prompt-injection defenses | Quarantine at retrieval, `untrusted_data` wrapping, action targets taken only from the user's own words |
 | Agent traces, PHI-safe telemetry | `tracing.py`: best-effort pattern redaction on the question at session start, on every span, and on tool output before the model sees it. MCP calls are traced too. Record-level error samples go only to roles that operate migrations |
-| Regression tests for prompts, tool selection, retrieval, task completion | `tests/` (93 tests), `evals/benchmark.jsonl` (30 dev), `evals/holdout.jsonl` (14 held-out) |
+| Regression tests for prompts, tool selection, retrieval, task completion | `tests/` (96 tests), `evals/benchmark.jsonl` (30 dev), `evals/holdout.jsonl` (14 held-out) |
 | Measure relevance, groundedness, tool selection, completion, latency, unit cost | `evaluation.py` scorecard |
 | "Use rules, ML, retrieval or LLMs by measured performance" | `rules_baseline.py`, compared in every scorecard |
 
@@ -125,7 +127,7 @@ Each change has a regression test.
 ```bash
 python -m venv .venv && . .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -e ".[dev]"
-pytest                                              # 93 tests, no network
+pytest                                              # 96 tests, no network
 python -m interop_agent.serve                       # live demo UI at http://127.0.0.1:8000
 python -m interop_agent.demo                        # scripted walkthrough
 python -m interop_agent.evaluation --split holdout  # scorecard -> evals/results/
@@ -143,6 +145,8 @@ python -m interop_agent.serve --model openai/gpt-oss-120b    # live UI with an o
 
 The live UI lets you switch the signed-in person (tenant and role) and the planner, ask anything or click a sample question, and then see the answer, citations and cost, plus the full trace. When an action is proposed, it shows approve buttons for each person, so you can see that the requester and other tenants are refused and that a second click is a no-op. The UI binds to localhost only, because identity comes from request headers.
 
+**The same page runs without a server.** On GitHub Pages it loads Python in the browser with [Pyodide](https://pyodide.org) and runs this package unchanged, offline router only (an LLM would need a key in the page). The page calls `routes.Router`, the same request handling that backs `api.py`, so the access rules cannot drift between the two. A **Take the guided tour** button walks through the page: it asks the sample questions, clicks the approve buttons and explains each result. To try the static mode locally, run `python -m http.server` in the repo root and open `/interop_agent/web/`.
+
 ## Design decisions and limits
 
 - **Fake platform, real contracts.** `FakeMigrationPlatform` simulates latency, transient failures, async requests and idempotency. A real integration replaces this class, and the agent, gates, tests and evals stay the same.
@@ -152,7 +156,7 @@ The live UI lets you switch the signed-in person (tenant and role) and the plann
 - **Pasted text counts as the user's words.** The action gate trusts the question text, so a retry instruction pasted into the question passes the intent check. A real UI would keep attachments separate from the typed request.
 - **PHI redaction is best-effort.** It is a pattern list (SSN, MRN, dates, phone, email, labelled names), not de-identification. An unlabelled name in free text is not caught. Production would add an NER detector and keep PHI out of prompts by design.
 - **Single-process guarantees.** The approval lock and the session cache are per process, and so is the fake platform's idempotency map. Several workers would need a compare-and-swap on session status, or a shared idempotency store such as the real orchestration service.
-- **Timeouts don't cancel work.** A timed-out handler keeps running in the thread pool. Real adapters would pass a deadline down to the HTTP client.
+- **Timeouts don't cancel work.** A timed-out handler keeps running in the thread pool. Real adapters would pass a deadline down to the HTTP client. In the browser demo, threads are not available, so tools run inline and the per-call timeout is not enforced there. Retries, validation and redaction still apply.
 - **Groundedness is lexical.** The sentence-support check is a cheap guard, not an LLM judge. A calibrated judge plus human-labelled samples would come next.
 - **Idempotency scope.** The key is tenant + tool + run + batch, so a second retry of the same batch is deduplicated. A real system would add an attempt epoch once a retry finishes.
 - **Clinical delivery stays independent.** Nothing here sits in a clinical data path. Actions are proposals that need human approval.
@@ -169,9 +173,12 @@ interop_agent/
   tracing.py       spans + PHI redaction
   mcp_server.py    MCP server (stdio)
   api.py           FastAPI
+  routes.py        request handling shared by the API and the browser demo
+  web/index.html   live demo UI and guided tour (server mode or in-browser)
   evaluation.py    benchmark runner + scorecard
   rules_baseline.py
   corpus/          synthetic docs and platform data
 evals/             benchmark.jsonl, holdout.jsonl, results/
+site/              showcase page template; build.py writes index.html at the repo root (GitHub Pages)
 tests/
 ```

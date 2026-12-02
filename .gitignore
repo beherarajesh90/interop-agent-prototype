@@ -7,3 +7,4 @@ __pycache__/
 evals/results/traces-*.jsonl
 .pytest_cache/
 evals/results/log-*.txt
+.playwright-mcp/
