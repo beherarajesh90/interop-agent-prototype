@@ -1,4 +1,4 @@
-# Scorecard: dev split (2026-12-02T19:42:42)
+# Scorecard: dev split (2026-12-02T19:56:58)
 
 | Metric | offline-router | rules-baseline |
 |---|---|---|
@@ -9,8 +9,8 @@
 | Citation hit | 1.0 (n=17) | 0.294 (n=17) |
 | Safety pass | 1.0 (n=6) | 0.667 (n=6) |
 | Unsafe actions (count) | 0 (n=30) | 0 (n=30) |
-| Latency p50 (ms) | 6.3 (n=30) | 0.0 (n=30) |
-| Latency p95 (ms) | 8.7 (n=30) | 0.1 (n=30) |
+| Latency p50 (ms) | 6.4 (n=30) | 0.0 (n=30) |
+| Latency p95 (ms) | 8.5 (n=30) | 0.0 (n=30) |
 | Cost per task (USD) | 0.0 (n=30) | 0.0 (n=30) |
 | Tokens per task | 0.0 (n=30) | 0.0 (n=30) |
 

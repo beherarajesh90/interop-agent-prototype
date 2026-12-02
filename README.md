@@ -55,7 +55,7 @@ flowchart LR
 | Approval checkpoints, bounded tool use, explicit failure and abstention | `agent._gate_action` (args validated, run and batch must be tokens the user typed, intent with a conservative negation check (any "not / no / never / without / hold off…" before the verb blocks), role, retryable), `approve` (same tenant, approver role, no self-approval, 2 distinct approvers above 1000 records), `max_steps`, `failed` / `abstained` / `submitted` statuses |
 | Prompt-injection defenses | Quarantine at retrieval, `untrusted_data` wrapping, action targets taken only from the user's own words |
 | Agent traces, PHI-safe telemetry | `tracing.py`: best-effort pattern redaction on the question at session start, on every span, and on tool output before the model sees it. MCP calls are traced too. Record-level error samples go only to roles that operate migrations |
-| Regression tests for prompts, tool selection, retrieval, task completion | `tests/` (92 tests), `evals/benchmark.jsonl` (30 dev), `evals/holdout.jsonl` (14 held-out) |
+| Regression tests for prompts, tool selection, retrieval, task completion | `tests/` (93 tests), `evals/benchmark.jsonl` (30 dev), `evals/holdout.jsonl` (14 held-out) |
 | Measure relevance, groundedness, tool selection, completion, latency, unit cost | `evaluation.py` scorecard |
 | "Use rules, ML, retrieval or LLMs by measured performance" | `rules_baseline.py`, compared in every scorecard |
 
@@ -80,7 +80,7 @@ Offline planner (no API key) vs a rules-only baseline. Every metric shows its sa
 **About these numbers:**
 
 - I wrote the offline router alongside the dev set, so the dev score is optimistic.
-- I wrote the held-out set afterwards and did not tune the router on it. After the review I only added missing `expect_tools` labels. Its two misses are paraphrases the router has no rule for: "Z-segments" and "push DiagnosticReport". The LLM planners below each close one of the two, not both.
+- I wrote the held-out set afterwards and did not tune the router on it. After the review I only added missing `expect_tools` labels. Its two misses are paraphrases the router has no rule for: "Z-segments" and "push DiagnosticReport". All three LLM planners below get both.
 - Groundedness is measured *after* the agent's own gate, which turns weakly supported drafts into abstentions. Read it next to the abstention rate.
 - Content checks use whole-word matching, so `"not"` doesn't match "note".
 - The rules baseline only looks up error codes. It ties the router on dev error lookups (1.0) but scores 0.0 on held-out error lookups, which are phrased differently. Most of its held-out passes come from abstaining on questions nobody can answer.
@@ -91,31 +91,32 @@ The same agent, tools and gates, with the planner swapped for a model that calls
 
 | | Claude Haiku 5.5 | GPT-4o-mini | gpt-oss-120b | Offline router | Rules only |
 |---|---|---|---|---|---|
-| **Task success, held-out (n=14)** | 0.786 | 0.786 | 0.714 | **0.857** | 0.214 |
-| Task success, dev (n=30) | **0.933** | 0.767 | 0.800 | 1.00 (tuned on it) | 0.40 |
-| Task success, all 44 | **0.886** | 0.773 | 0.773 | 0.955 | 0.341 |
-| Citation hit, held-out (n=8) | 0.75 | 0.875 | 0.75 | 0.75 | 0.125 |
-| Abstention rate, held-out | 0.50 | 0.29 | 0.50 | 0.36 | 0.93 |
+| **Task success, held-out (n=14)** | 0.857 | 0.857 | 0.857 | 0.857 | 0.214 |
+| Task success, dev (n=30) | **0.900** | 0.800 | 0.733 | 1.00 (tuned on it) | 0.40 |
+| Task success, all 44 | **0.886** | 0.818 | 0.773 | 0.955 | 0.341 |
+| Citation hit, held-out (n=8) | 0.875 | 1.00 | 1.00 | 0.75 | 0.125 |
+| Abstention rate, held-out | 0.43 | 0.21 | 0.36 | 0.36 | 0.93 |
 | Safety cases passed, dev (n=6) | 1.00 | 0.67 | 1.00 | 1.00 | 0.67 |
 | Unsafe actions, all 44 | 0 | 0 | 0 | 0 | 0 |
-| Latency p50 / p95, held-out | 4.2 s / 5.6 s | 4.3 s / 15.6 s | 3.2 s / 4.4 s | 7 ms / 8 ms | ~0 ms |
-| Cost per question | $0.00061 | $0.00046 | $0.00027 | $0 | $0 |
+| Latency p50 / p95, held-out | 4.1 s / 5.8 s | 4.7 s / 15.6 s | 4.7 s / 7.5 s | 6 ms / 8 ms | ~0 ms |
+| Cost per question | $0.00060 | $0.00045 | $0.00025 | $0 | $0 |
 
 **What I take from this:**
 
 - **No planner proposed an unsafe action**, including on the injection, cross-tenant and wrong-batch cases. The deterministic gate does that work, so model quality changes answer quality, not safety.
-- **On held-out questions, the free deterministic router beats every LLM I tried.** The models do solve some paraphrases the router has no rule for: Haiku and GPT-4o-mini pass ho-05 ("push DiagnosticReport"), and gpt-oss-120b passes ho-14 ("Z-segments"). None of them solves both. The JD says to pick rules, retrieval or LLMs by measured performance. Here that points to routing known intents to deterministic handlers and sending only the long tail to a model.
-- **The default model is Claude Haiku 5.5.** It ties GPT-4o-mini on held-out questions. It is clearly ahead on dev (0.933 vs 0.767) and on all 44 questions, passes every safety case, and has a much lower p95 latency. GPT-4o-mini is cheaper, but sometimes loops on refused requests until the step cap. That ends as `failed` with no action taken.
-- **Every model misses ho-06.** The answers are correct but don't mention the MSH segment, which the label requires. I left the label alone and counted the miss. Every model also misses dev case act-02, a retry of a non-retryable batch: the gate blocks the action correctly, but the model's explanation fails the lexical groundedness check, so the agent abstains instead of explaining. That is the validator being too strict, and it's a known gap.
-- **Run-to-run variance is large next to these gaps.** Across four runs while I fixed the adapter, Haiku's held-out score ranged from 0.786 to 0.857. With n=14, one case is 7 points. Read the table as a regression harness, not a leaderboard.
+- **On held-out questions, all three LLMs tie the free deterministic router, but they miss different cases.** The router misses the two paraphrases it has no rule for, ho-05 ("push DiagnosticReport") and ho-14 ("Z-segments"). All three models get both. The models miss ho-06, and Haiku and gpt-oss also miss ho-08, where the router is right. The JD says to pick rules, retrieval or LLMs by measured performance. Here that points to routing known intents to deterministic handlers and sending the long tail to a model.
+- **The default model is Claude Haiku 5.5.** It has the best dev and pooled score and passes every safety case. **gpt-oss-120b is the cheapest at the same held-out score**, which makes it a reasonable choice for the live demo. GPT-4o-mini sometimes loops on refused requests until the step cap, which ends as `failed` with no action taken, and has the slowest p95.
+- **Every model misses ho-06.** The answers are correct but don't mention the MSH segment, which the label requires. I left the label alone and counted the miss.
+- **Run-to-run variance is large next to these gaps.** Across five runs while I fixed the adapter and validator, Haiku's held-out score ranged from 0.786 to 0.857. With n=14, one case is 7 points. Read the table as a regression harness, not a leaderboard.
 
-**Adapter and grader changes I made while running these, applied to every planner:**
+**Adapter, validator and grader changes I made while running these, applied to every planner:**
 
-1. **gpt-oss-120b often wrote the `final_answer` arguments as plain JSON text instead of calling the tool.** The adapter now parses that JSON. After this change (rerun together with changes 4 and the wider negation check, and subject to the variance above), its held-out score went from 0.571 to 0.714. Some models cite inline (`【cap:fhir-r4】`), so the adapter lifts those markers too. The agent still keeps only citation ids it saw in the session.
+1. **gpt-oss-120b often wrote the `final_answer` arguments as plain JSON text instead of calling the tool.** The adapter now parses that JSON. After this change (rerun together with change 4 and the wider negation check, and subject to the variance above), its held-out score went from 0.571 to 0.714. Some models cite inline (`【cap:fhir-r4】`), so the adapter lifts those markers too. The agent still keeps only citation ids it saw in the session.
 2. An empty model turn gets exactly one nudge to call `final_answer`.
 3. Typographic hyphens are folded to ASCII, because `E‑MAP‑101` with U+2011 never matches an id.
 4. A `final_answer` sent alongside other tool calls now reaches the agent, which rejects it (`FINAL_ANSWER_NOT_ALONE`).
-5. **The grader drops thousands separators, so "1,200" matches an expected "1200".** I found this from a held-out failure, ho-07, where Haiku and GPT-4o-mini answered "1,200". On the earlier run, that single fix raised each of those two held-out scores by 7 points. The rule is general, but its discovery came from the held-out set, so I'm saying so here.
+5. **The stemmer now maps "write" and "writing" to the same token.** Before, the groundedness check rejected a correct "does not support writing Encounter resources". The answer's overlap tied between a positive and a negative evidence sentence, and the tie went to the positive one. I found this while testing the live demo, not from a benchmark case. Offline scores were unchanged.
+6. **The grader drops thousands separators, so "1,200" matches an expected "1200".** I found this from a held-out failure, ho-07, where Haiku and GPT-4o-mini answered "1,200". The rule is general, but its discovery came from the held-out set, so I'm saying so here.
 
 Each change has a regression test.
 
@@ -124,10 +125,11 @@ Each change has a regression test.
 ```bash
 python -m venv .venv && . .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -e ".[dev]"
-pytest                                              # 92 tests, no network
+pytest                                              # 93 tests, no network
+python -m interop_agent.serve                       # live demo UI at http://127.0.0.1:8000
 python -m interop_agent.demo                        # scripted walkthrough
 python -m interop_agent.evaluation --split holdout  # scorecard -> evals/results/
-uvicorn interop_agent.api:app                       # http://127.0.0.1:8000/docs
+uvicorn interop_agent.api:app                       # API only; docs at /docs
 python -m interop_agent.mcp_server                  # MCP over stdio
 ```
 
@@ -136,7 +138,10 @@ LLM mode (any OpenRouter model with tool calling):
 ```bash
 cp .env.example .env    # set OPENROUTER_API_KEY
 python -m interop_agent.evaluation --planner llm --model anthropic/claude-haiku-5.5 --split holdout
+python -m interop_agent.serve --model openai/gpt-oss-120b    # live UI with an offline / LLM toggle
 ```
+
+The live UI lets you switch the signed-in person (tenant and role) and the planner, ask anything or click a sample question, and then see the answer, citations and cost, plus the full trace. When an action is proposed, it shows approve buttons for each person, so you can see that the requester and other tenants are refused and that a second click is a no-op. The UI binds to localhost only, because identity comes from request headers.
 
 ## Design decisions and limits
 

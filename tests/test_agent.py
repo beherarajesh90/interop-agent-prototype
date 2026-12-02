@@ -360,3 +360,9 @@ def test_grader_ignores_thousands_separators():
     from interop_agent.evaluation import _has, normalize_answer
     assert _has(normalize_answer("Batch B-01 had 1,200 records."), "1200")
     assert normalize_answer("codes 12,34 stay") == "codes 12,34 stay"
+
+
+def test_sentence_support_matches_inflections_of_the_evidence():
+    ev = ["The FHIR R4 connector reads Patient and Encounter resources. The FHIR R4 connector does not support write Encounter."]
+    assert sentence_support("No, the FHIR R4 connector does not support writing Encounter resources.", ev) == 1.0
+    assert sentence_support("Yes, the FHIR R4 connector supports writing Encounter resources.", ev) == 0.0

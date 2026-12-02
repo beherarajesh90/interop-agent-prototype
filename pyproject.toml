@@ -18,7 +18,7 @@ dev = ["pytest>=8"]
 packages = ["interop_agent"]
 
 [tool.setuptools.package-data]
-interop_agent = ["corpus/*.json"]
+interop_agent = ["corpus/*.json", "web/*.html"]
 
 [tool.pytest.ini_options]
 addopts = "-q --basetemp=.pytest_tmp -p no:cacheprovider"

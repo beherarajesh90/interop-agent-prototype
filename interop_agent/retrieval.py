@@ -42,6 +42,8 @@ def _stem(tok: str) -> str:
     for suf in ("ing", "ed", "es", "s"):
         if tok.endswith(suf) and len(tok) - len(suf) >= 4:
             return tok[: -len(suf)]
+    if tok.endswith("e") and len(tok) >= 5:  # 'write' and 'writing' both become 'writ'
+        return tok[:-1]
     return tok
 
 

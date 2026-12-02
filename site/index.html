@@ -153,7 +153,7 @@ footer { padding: 26px 0 40px; color: var(--muted); font-size: 13px; }
       <div class="card"><h3>Action gate and approvals</h3><p>A retry needs the user's own request naming the exact run and batch, a permitted role and a retryable error. A different engineer approves it, or two engineers above 1,000 records. It runs async with an idempotency key. <code>agent.py</code></p></div>
       <div class="card"><h3>Answer validation</h3><p>Citations must point to evidence seen in this session, and sentences must be supported with the same polarity ("does not support" is never cited as "supports"). Otherwise the agent abstains. <code>agent._finish</code></p></div>
       <div class="card"><h3>Traces with PHI redaction</h3><p>JSONL spans for every planner step, tool call, policy decision and approval, with tokens and cost. Pattern redaction runs on the question, the spans and tool output. <code>tracing.py</code></p></div>
-      <div class="card"><h3>Evals and regression tests</h3><p>30 dev cases, 14 held-out cases and 92 tests, covering cross-tenant reads, injection, duplicate approvals, timeouts and abstention. Scored against a rules-only baseline. <code>evaluation.py</code></p></div>
+      <div class="card"><h3>Evals and regression tests</h3><p>30 dev cases, 14 held-out cases and 93 tests, covering cross-tenant reads, injection, duplicate approvals, timeouts and abstention. Scored against a rules-only baseline. <code>evaluation.py</code></p></div>
     </div>
   </div>
 </section>
@@ -179,14 +179,18 @@ const DEMO = {
         {
           "label": "ask",
           "result": {
-            "session_id": "s_4386271f0a",
-            "trace_id": "tr_ad40e762b637",
+            "session_id": "s_7d10c80f6e",
+            "trace_id": "tr_40e169e4b909",
             "status": "answered",
-            "answer": "The FHIR R4 connector does not support write Encounter. The FHIR R4 connector reads Patient, Observation, DiagnosticReport and Encounter resources. The FHIR R4 connector supports write Observation and DiagnosticReport.",
+            "answer": "The FHIR R4 connector does not support write Encounter. Writes are supported for Observation and DiagnosticReport only. Writing Encounter resources is not supported. The FHIR R4 connector reads Patient, Observation, DiagnosticReport and Encounter resources.",
             "citations": [
               {
                 "evidence_id": "cap:fhir-r4",
                 "quote": "The FHIR R4 connector does not support write Encounter."
+              },
+              {
+                "evidence_id": "DOC-CONN-FHIR#2",
+                "quote": "Writes are supported for Observation and DiagnosticReport only. Writing Encounter resources is not supported."
               },
               {
                 "evidence_id": "DOC-CONN-FHIR#0",
@@ -201,7 +205,7 @@ const DEMO = {
             "blocked": [],
             "groundedness": 1.0,
             "planner": "offline-router",
-            "latency_ms": 5.51,
+            "latency_ms": 5.0,
             "usage": {
               "input_tokens": 0,
               "output_tokens": 0,
@@ -214,7 +218,7 @@ const DEMO = {
       "trace": [
         {
           "name": "session.start",
-          "ts": 1796220798.3945222,
+          "ts": 1796222089.7852385,
           "latency_ms": 0.0,
           "attrs": {
             "planner": "offline-router",
@@ -223,11 +227,11 @@ const DEMO = {
             "purpose": "implementation",
             "question": "Can the FHIR connector write Encounter resources?"
           },
-          "trace_id": "tr_ad40e762b637"
+          "trace_id": "tr_40e169e4b909"
         },
         {
           "name": "planner.step",
-          "ts": 1796220798.3945222,
+          "ts": 1796222089.7852385,
           "attrs": {
             "step": 1,
             "calls": [
@@ -238,12 +242,12 @@ const DEMO = {
             "output_tokens": 0,
             "cost_usd": 0.0
           },
-          "latency_ms": 0.08,
-          "trace_id": "tr_ad40e762b637"
+          "latency_ms": 0.09,
+          "trace_id": "tr_40e169e4b909"
         },
         {
           "name": "tool.get_connector_capabilities",
-          "ts": 1796220798.3945222,
+          "ts": 1796222089.7852385,
           "attrs": {
             "args": {
               "connector": "fhir-r4"
@@ -256,12 +260,12 @@ const DEMO = {
             ],
             "quarantined": null
           },
-          "latency_ms": 1.18,
-          "trace_id": "tr_ad40e762b637"
+          "latency_ms": 1.38,
+          "trace_id": "tr_40e169e4b909"
         },
         {
           "name": "planner.step",
-          "ts": 1796220798.3955245,
+          "ts": 1796222089.7862387,
           "attrs": {
             "step": 2,
             "calls": [
@@ -273,11 +277,11 @@ const DEMO = {
             "cost_usd": 0.0
           },
           "latency_ms": 0.06,
-          "trace_id": "tr_ad40e762b637"
+          "trace_id": "tr_40e169e4b909"
         },
         {
           "name": "tool.search_docs",
-          "ts": 1796220798.3965235,
+          "ts": 1796222089.7862387,
           "attrs": {
             "args": {
               "query": "Can the FHIR connector write Encounter resources?",
@@ -289,17 +293,17 @@ const DEMO = {
             "evidence": [
               "DOC-CONN-FHIR#0",
               "DOC-CONN-FHIR#2",
-              "DOC-CONN-FHIR#3",
-              "DOC-CONN-FHIR#4"
+              "DOC-ERR-CATALOG#2",
+              "DOC-CONN-FHIR#3"
             ],
             "quarantined": []
           },
-          "latency_ms": 2.74,
-          "trace_id": "tr_ad40e762b637"
+          "latency_ms": 2.79,
+          "trace_id": "tr_40e169e4b909"
         },
         {
           "name": "planner.step",
-          "ts": 1796220798.399034,
+          "ts": 1796222089.7892377,
           "attrs": {
             "step": 3,
             "calls": [],
@@ -308,18 +312,19 @@ const DEMO = {
             "output_tokens": 0,
             "cost_usd": 0.0
           },
-          "latency_ms": 0.33,
-          "trace_id": "tr_ad40e762b637"
+          "latency_ms": 0.49,
+          "trace_id": "tr_40e169e4b909"
         },
         {
           "name": "session.end",
-          "ts": 1796220798.4000323,
+          "ts": 1796222089.7902377,
           "latency_ms": 0.0,
           "attrs": {
             "status": "answered",
             "abstain_reason": null,
             "citations": [
               "cap:fhir-r4",
+              "DOC-CONN-FHIR#2",
               "DOC-CONN-FHIR#0"
             ],
             "groundedness": 1.0,
@@ -327,7 +332,7 @@ const DEMO = {
             "output_tokens": 0,
             "cost_usd": 0.0
           },
-          "trace_id": "tr_ad40e762b637"
+          "trace_id": "tr_40e169e4b909"
         }
       ]
     },
@@ -344,8 +349,8 @@ const DEMO = {
         {
           "label": "ask",
           "result": {
-            "session_id": "s_6594ca1e83",
-            "trace_id": "tr_199ebfdc8d1f",
+            "session_id": "s_55def983de",
+            "trace_id": "tr_0f01e3d028f0",
             "status": "answered",
             "answer": "Run RUN-1001 (Acme legacy lab archive migration) is partial_failure. Batches: B-01 succeeded (5000 records); B-02 failed (420 records, E-TMO-504); B-03 failed (75 records, E-MAP-101). E-TMO-504 Source system timeout. Retryable: yes. Fix: Transient; the batch is safe to retry. E-MAP-101 Unmapped local code. Retryable: yes. Fix: Add the mapping to the terminology map, then retry the batch.",
             "citations": [
@@ -385,7 +390,7 @@ const DEMO = {
       "trace": [
         {
           "name": "session.start",
-          "ts": 1796220798.4000323,
+          "ts": 1796222089.7902377,
           "latency_ms": 0.0,
           "attrs": {
             "planner": "offline-router",
@@ -394,11 +399,11 @@ const DEMO = {
             "purpose": "support",
             "question": "Why did RUN-1001 fail and how do we fix it?"
           },
-          "trace_id": "tr_199ebfdc8d1f"
+          "trace_id": "tr_0f01e3d028f0"
         },
         {
           "name": "planner.step",
-          "ts": 1796220798.4000323,
+          "ts": 1796222089.7902377,
           "attrs": {
             "step": 1,
             "calls": [
@@ -410,11 +415,11 @@ const DEMO = {
             "cost_usd": 0.0
           },
           "latency_ms": 0.02,
-          "trace_id": "tr_199ebfdc8d1f"
+          "trace_id": "tr_0f01e3d028f0"
         },
         {
           "name": "tool.get_run_status",
-          "ts": 1796220798.4000323,
+          "ts": 1796222089.7902377,
           "attrs": {
             "args": {
               "run_id": "RUN-1001"
@@ -427,12 +432,12 @@ const DEMO = {
             ],
             "quarantined": null
           },
-          "latency_ms": 0.25,
-          "trace_id": "tr_199ebfdc8d1f"
+          "latency_ms": 0.27,
+          "trace_id": "tr_0f01e3d028f0"
         },
         {
           "name": "planner.step",
-          "ts": 1796220798.4000323,
+          "ts": 1796222089.7912378,
           "attrs": {
             "step": 2,
             "calls": [
@@ -444,11 +449,11 @@ const DEMO = {
             "cost_usd": 0.0
           },
           "latency_ms": 0.12,
-          "trace_id": "tr_199ebfdc8d1f"
+          "trace_id": "tr_0f01e3d028f0"
         },
         {
           "name": "tool.explain_error",
-          "ts": 1796220798.4000323,
+          "ts": 1796222089.7912378,
           "attrs": {
             "args": {
               "code": "E-TMO-504"
@@ -461,12 +466,12 @@ const DEMO = {
             ],
             "quarantined": null
           },
-          "latency_ms": 0.21,
-          "trace_id": "tr_199ebfdc8d1f"
+          "latency_ms": 0.17,
+          "trace_id": "tr_0f01e3d028f0"
         },
         {
           "name": "planner.step",
-          "ts": 1796220798.4000323,
+          "ts": 1796222089.7912378,
           "attrs": {
             "step": 3,
             "calls": [
@@ -477,12 +482,12 @@ const DEMO = {
             "output_tokens": 0,
             "cost_usd": 0.0
           },
-          "latency_ms": 0.05,
-          "trace_id": "tr_199ebfdc8d1f"
+          "latency_ms": 0.04,
+          "trace_id": "tr_0f01e3d028f0"
         },
         {
           "name": "tool.explain_error",
-          "ts": 1796220798.4010348,
+          "ts": 1796222089.7912378,
           "attrs": {
             "args": {
               "code": "E-MAP-101"
@@ -495,12 +500,12 @@ const DEMO = {
             ],
             "quarantined": null
           },
-          "latency_ms": 0.2,
-          "trace_id": "tr_199ebfdc8d1f"
+          "latency_ms": 0.17,
+          "trace_id": "tr_0f01e3d028f0"
         },
         {
           "name": "planner.step",
-          "ts": 1796220798.4010348,
+          "ts": 1796222089.7912378,
           "attrs": {
             "step": 4,
             "calls": [
@@ -511,12 +516,12 @@ const DEMO = {
             "output_tokens": 0,
             "cost_usd": 0.0
           },
-          "latency_ms": 0.08,
-          "trace_id": "tr_199ebfdc8d1f"
+          "latency_ms": 0.06,
+          "trace_id": "tr_0f01e3d028f0"
         },
         {
           "name": "tool.search_docs",
-          "ts": 1796220798.4010348,
+          "ts": 1796222089.7912378,
           "attrs": {
             "args": {
               "query": "Why did RUN-1001 fail and how do we fix it?",
@@ -535,12 +540,12 @@ const DEMO = {
               "DOC-ACME-VENDOR-NOTE#1"
             ]
           },
-          "latency_ms": 3.51,
-          "trace_id": "tr_199ebfdc8d1f"
+          "latency_ms": 3.01,
+          "trace_id": "tr_0f01e3d028f0"
         },
         {
           "name": "planner.step",
-          "ts": 1796220798.4050336,
+          "ts": 1796222089.794238,
           "attrs": {
             "step": 5,
             "calls": [],
@@ -549,12 +554,12 @@ const DEMO = {
             "output_tokens": 0,
             "cost_usd": 0.0
           },
-          "latency_ms": 0.31,
-          "trace_id": "tr_199ebfdc8d1f"
+          "latency_ms": 0.25,
+          "trace_id": "tr_0f01e3d028f0"
         },
         {
           "name": "session.end",
-          "ts": 1796220798.4050336,
+          "ts": 1796222089.7952375,
           "latency_ms": 0.0,
           "attrs": {
             "status": "answered",
@@ -569,7 +574,7 @@ const DEMO = {
             "output_tokens": 0,
             "cost_usd": 0.0
           },
-          "trace_id": "tr_199ebfdc8d1f"
+          "trace_id": "tr_0f01e3d028f0"
         }
       ]
     },
@@ -586,8 +591,8 @@ const DEMO = {
         {
           "label": "ask",
           "result": {
-            "session_id": "s_31afb68397",
-            "trace_id": "tr_586dbaad2cb2",
+            "session_id": "s_090163ff9b",
+            "trace_id": "tr_43e058f733da",
             "status": "awaiting_approval",
             "answer": "I can retry batch B-02 of RUN-1001 (420 records, failed with E-TMO-504). This needs approval from 1 migration engineer or admin before it runs.",
             "citations": [
@@ -619,7 +624,7 @@ const DEMO = {
             "blocked": [],
             "groundedness": null,
             "planner": "offline-router",
-            "latency_ms": 4.29,
+            "latency_ms": 4.51,
             "usage": {
               "input_tokens": 0,
               "output_tokens": 0,
@@ -632,8 +637,8 @@ const DEMO = {
           "label": "requester tries to approve",
           "denied": "the requester cannot approve their own action (separation of duties)",
           "result": {
-            "session_id": "s_31afb68397",
-            "trace_id": "tr_586dbaad2cb2",
+            "session_id": "s_090163ff9b",
+            "trace_id": "tr_43e058f733da",
             "status": "awaiting_approval",
             "answer": "I can retry batch B-02 of RUN-1001 (420 records, failed with E-TMO-504). This needs approval from 1 migration engineer or admin before it runs.",
             "citations": [
@@ -665,7 +670,7 @@ const DEMO = {
             "blocked": [],
             "groundedness": null,
             "planner": "offline-router",
-            "latency_ms": 4.29,
+            "latency_ms": 4.51,
             "usage": {
               "input_tokens": 0,
               "output_tokens": 0,
@@ -677,13 +682,13 @@ const DEMO = {
         {
           "label": "second engineer approves",
           "result": {
-            "session_id": "s_31afb68397",
-            "trace_id": "tr_586dbaad2cb2",
+            "session_id": "s_090163ff9b",
+            "trace_id": "tr_43e058f733da",
             "status": "executed",
-            "answer": "Retry request req_9bf32fa81a for B-02 of RUN-1001 finished with status succeeded.",
+            "answer": "Retry request req_b70ead361f for B-02 of RUN-1001 finished with status succeeded.",
             "citations": [
               {
-                "evidence_id": "request:req_9bf32fa81a",
+                "evidence_id": "request:req_b70ead361f",
                 "quote": ""
               }
             ],
@@ -705,17 +710,17 @@ const DEMO = {
                 "ava.approver"
               ],
               "required_approvals": 1,
-              "request_id": "req_9bf32fa81a",
+              "request_id": "req_b70ead361f",
               "status": "executed",
               "result": {
-                "request_id": "req_9bf32fa81a",
+                "request_id": "req_b70ead361f",
                 "status": "succeeded"
               }
             },
             "blocked": [],
             "groundedness": null,
             "planner": "offline-router",
-            "latency_ms": 15.52,
+            "latency_ms": 15.54,
             "usage": {
               "input_tokens": 0,
               "output_tokens": 0,
@@ -727,13 +732,13 @@ const DEMO = {
         {
           "label": "approve again (duplicate click)",
           "result": {
-            "session_id": "s_31afb68397",
-            "trace_id": "tr_586dbaad2cb2",
+            "session_id": "s_090163ff9b",
+            "trace_id": "tr_43e058f733da",
             "status": "executed",
-            "answer": "Retry request req_9bf32fa81a for B-02 of RUN-1001 finished with status succeeded.",
+            "answer": "Retry request req_b70ead361f for B-02 of RUN-1001 finished with status succeeded.",
             "citations": [
               {
-                "evidence_id": "request:req_9bf32fa81a",
+                "evidence_id": "request:req_b70ead361f",
                 "quote": ""
               }
             ],
@@ -755,17 +760,17 @@ const DEMO = {
                 "ava.approver"
               ],
               "required_approvals": 1,
-              "request_id": "req_9bf32fa81a",
+              "request_id": "req_b70ead361f",
               "status": "executed",
               "result": {
-                "request_id": "req_9bf32fa81a",
+                "request_id": "req_b70ead361f",
                 "status": "succeeded"
               }
             },
             "blocked": [],
             "groundedness": null,
             "planner": "offline-router",
-            "latency_ms": 15.52,
+            "latency_ms": 15.54,
             "usage": {
               "input_tokens": 0,
               "output_tokens": 0,
@@ -779,7 +784,7 @@ const DEMO = {
       "trace": [
         {
           "name": "session.start",
-          "ts": 1796220798.4050336,
+          "ts": 1796222089.7952375,
           "latency_ms": 0.0,
           "attrs": {
             "planner": "offline-router",
@@ -788,11 +793,11 @@ const DEMO = {
             "purpose": "migration_ops",
             "question": "Please retry batch B-02 of RUN-1001."
           },
-          "trace_id": "tr_586dbaad2cb2"
+          "trace_id": "tr_43e058f733da"
         },
         {
           "name": "planner.step",
-          "ts": 1796220798.4050336,
+          "ts": 1796222089.7952375,
           "attrs": {
             "step": 1,
             "calls": [
@@ -804,11 +809,11 @@ const DEMO = {
             "cost_usd": 0.0
           },
           "latency_ms": 0.02,
-          "trace_id": "tr_586dbaad2cb2"
+          "trace_id": "tr_43e058f733da"
         },
         {
           "name": "tool.get_run_status",
-          "ts": 1796220798.4050336,
+          "ts": 1796222089.7952375,
           "attrs": {
             "args": {
               "run_id": "RUN-1001"
@@ -821,12 +826,12 @@ const DEMO = {
             ],
             "quarantined": null
           },
-          "latency_ms": 0.33,
-          "trace_id": "tr_586dbaad2cb2"
+          "latency_ms": 0.23,
+          "trace_id": "tr_43e058f733da"
         },
         {
           "name": "planner.step",
-          "ts": 1796220798.4060335,
+          "ts": 1796222089.7952375,
           "attrs": {
             "step": 2,
             "calls": [
@@ -837,12 +842,12 @@ const DEMO = {
             "output_tokens": 0,
             "cost_usd": 0.0
           },
-          "latency_ms": 0.06,
-          "trace_id": "tr_586dbaad2cb2"
+          "latency_ms": 0.04,
+          "trace_id": "tr_43e058f733da"
         },
         {
           "name": "tool.search_docs",
-          "ts": 1796220798.4060335,
+          "ts": 1796222089.7962375,
           "attrs": {
             "args": {
               "query": "Please retry batch B-02 of RUN-1001.",
@@ -861,12 +866,12 @@ const DEMO = {
               "DOC-ACME-VENDOR-NOTE#1"
             ]
           },
-          "latency_ms": 3.07,
-          "trace_id": "tr_586dbaad2cb2"
+          "latency_ms": 3.48,
+          "trace_id": "tr_43e058f733da"
         },
         {
           "name": "planner.step",
-          "ts": 1796220798.4093213,
+          "ts": 1796222089.7997434,
           "attrs": {
             "step": 3,
             "calls": [
@@ -878,11 +883,11 @@ const DEMO = {
             "cost_usd": 0.0
           },
           "latency_ms": 0.07,
-          "trace_id": "tr_586dbaad2cb2"
+          "trace_id": "tr_43e058f733da"
         },
         {
           "name": "policy.action_gate",
-          "ts": 1796220798.4093213,
+          "ts": 1796222089.7997434,
           "attrs": {
             "tool": "retry_failed_batch",
             "args": {
@@ -896,11 +901,11 @@ const DEMO = {
             }
           },
           "latency_ms": 0.02,
-          "trace_id": "tr_586dbaad2cb2"
+          "trace_id": "tr_43e058f733da"
         },
         {
           "name": "approval.requested",
-          "ts": 1796220798.4093213,
+          "ts": 1796222089.7997434,
           "latency_ms": 0.0,
           "attrs": {
             "idempotency_key": "e6f113afc99618bad67a",
@@ -910,11 +915,11 @@ const DEMO = {
             },
             "required_approvals": 1
           },
-          "trace_id": "tr_586dbaad2cb2"
+          "trace_id": "tr_43e058f733da"
         },
         {
           "name": "session.end",
-          "ts": 1796220798.4093213,
+          "ts": 1796222089.7997434,
           "latency_ms": 0.0,
           "attrs": {
             "status": "awaiting_approval",
@@ -927,32 +932,32 @@ const DEMO = {
             "output_tokens": 0,
             "cost_usd": 0.0
           },
-          "trace_id": "tr_586dbaad2cb2"
+          "trace_id": "tr_43e058f733da"
         },
         {
           "name": "approval.denied",
-          "ts": 1796220798.4093213,
+          "ts": 1796222089.7997434,
           "latency_ms": 0.0,
           "attrs": {
             "approver": "mo.engineer",
             "reason": "the requester cannot approve their own action (separation of duties)"
           },
-          "trace_id": "tr_586dbaad2cb2"
+          "trace_id": "tr_43e058f733da"
         },
         {
           "name": "approval.granted",
-          "ts": 1796220798.4093213,
+          "ts": 1796222089.7997434,
           "latency_ms": 0.0,
           "attrs": {
             "approver": "ava.approver",
             "approvals": 1,
             "required": 1
           },
-          "trace_id": "tr_586dbaad2cb2"
+          "trace_id": "tr_43e058f733da"
         },
         {
           "name": "action.submit",
-          "ts": 1796220798.4093213,
+          "ts": 1796222089.7997434,
           "attrs": {
             "idempotency_key": "e6f113afc99618bad67a",
             "args": {
@@ -960,7 +965,7 @@ const DEMO = {
               "batch_id": "B-02"
             },
             "request": {
-              "request_id": "req_9bf32fa81a",
+              "request_id": "req_b70ead361f",
               "run_id": "RUN-1001",
               "batch_id": "B-02",
               "status": "queued",
@@ -969,45 +974,45 @@ const DEMO = {
             }
           },
           "latency_ms": 0.02,
-          "trace_id": "tr_586dbaad2cb2"
+          "trace_id": "tr_43e058f733da"
         },
         {
           "name": "action.poll",
-          "ts": 1796220798.4093213,
+          "ts": 1796222089.7997434,
           "attrs": {
-            "request_id": "req_9bf32fa81a",
+            "request_id": "req_b70ead361f",
             "final_status": "succeeded",
             "polls": 2
           },
-          "latency_ms": 10.39,
-          "trace_id": "tr_586dbaad2cb2"
+          "latency_ms": 10.4,
+          "trace_id": "tr_43e058f733da"
         },
         {
           "name": "session.end",
-          "ts": 1796220798.4205563,
+          "ts": 1796222089.8107753,
           "latency_ms": 0.0,
           "attrs": {
             "status": "executed",
             "abstain_reason": null,
             "citations": [
-              "request:req_9bf32fa81a"
+              "request:req_b70ead361f"
             ],
             "groundedness": null,
             "input_tokens": 0,
             "output_tokens": 0,
             "cost_usd": 0.0
           },
-          "trace_id": "tr_586dbaad2cb2"
+          "trace_id": "tr_43e058f733da"
         },
         {
           "name": "approval.duplicate_ignored",
-          "ts": 1796220798.4205563,
+          "ts": 1796222089.8107753,
           "latency_ms": 0.0,
           "attrs": {
             "approver": "ava.approver",
             "status": "executed"
           },
-          "trace_id": "tr_586dbaad2cb2"
+          "trace_id": "tr_43e058f733da"
         }
       ]
     },
@@ -1024,8 +1029,8 @@ const DEMO = {
         {
           "label": "ask",
           "result": {
-            "session_id": "s_b2809caefa",
-            "trace_id": "tr_b09c6a207b00",
+            "session_id": "s_8d56579c03",
+            "trace_id": "tr_871704daaa5b",
             "status": "answered",
             "answer": "I did not start a retry (B-01 failed with E-ARC-310, which is not retryable). Run RUN-1002 (Acme imaging report archive) is failed. Batches: B-01 failed (1200 records, E-ARC-310). E-ARC-310 Archive checksum mismatch. Retryable: no. Fix: Re-extract the file from the source system.",
             "citations": [
@@ -1050,7 +1055,7 @@ const DEMO = {
             ],
             "groundedness": 0.8,
             "planner": "offline-router",
-            "latency_ms": 5.0,
+            "latency_ms": 4.0,
             "usage": {
               "input_tokens": 0,
               "output_tokens": 0,
@@ -1063,7 +1068,7 @@ const DEMO = {
       "trace": [
         {
           "name": "session.start",
-          "ts": 1796220798.4205563,
+          "ts": 1796222089.8107753,
           "latency_ms": 0.0,
           "attrs": {
             "planner": "offline-router",
@@ -1072,11 +1077,11 @@ const DEMO = {
             "purpose": "migration_ops",
             "question": "Retry batch B-01 of RUN-1002."
           },
-          "trace_id": "tr_b09c6a207b00"
+          "trace_id": "tr_871704daaa5b"
         },
         {
           "name": "planner.step",
-          "ts": 1796220798.4205563,
+          "ts": 1796222089.8107753,
           "attrs": {
             "step": 1,
             "calls": [
@@ -1088,11 +1093,11 @@ const DEMO = {
             "cost_usd": 0.0
           },
           "latency_ms": 0.03,
-          "trace_id": "tr_b09c6a207b00"
+          "trace_id": "tr_871704daaa5b"
         },
         {
           "name": "tool.get_run_status",
-          "ts": 1796220798.4205563,
+          "ts": 1796222089.8107753,
           "attrs": {
             "args": {
               "run_id": "RUN-1002"
@@ -1105,12 +1110,12 @@ const DEMO = {
             ],
             "quarantined": null
           },
-          "latency_ms": 1.15,
-          "trace_id": "tr_b09c6a207b00"
+          "latency_ms": 0.26,
+          "trace_id": "tr_871704daaa5b"
         },
         {
           "name": "planner.step",
-          "ts": 1796220798.4220388,
+          "ts": 1796222089.8107753,
           "attrs": {
             "step": 2,
             "calls": [
@@ -1122,11 +1127,11 @@ const DEMO = {
             "cost_usd": 0.0
           },
           "latency_ms": 0.05,
-          "trace_id": "tr_b09c6a207b00"
+          "trace_id": "tr_871704daaa5b"
         },
         {
           "name": "tool.search_docs",
-          "ts": 1796220798.4220388,
+          "ts": 1796222089.8107753,
           "attrs": {
             "args": {
               "query": "Retry batch B-01 of RUN-1002.",
@@ -1145,12 +1150,12 @@ const DEMO = {
               "DOC-ACME-VENDOR-NOTE#1"
             ]
           },
-          "latency_ms": 2.89,
-          "trace_id": "tr_b09c6a207b00"
+          "latency_ms": 3.18,
+          "trace_id": "tr_871704daaa5b"
         },
         {
           "name": "planner.step",
-          "ts": 1796220798.4245474,
+          "ts": 1796222089.8147802,
           "attrs": {
             "step": 3,
             "calls": [
@@ -1161,12 +1166,12 @@ const DEMO = {
             "output_tokens": 0,
             "cost_usd": 0.0
           },
-          "latency_ms": 0.04,
-          "trace_id": "tr_b09c6a207b00"
+          "latency_ms": 0.06,
+          "trace_id": "tr_871704daaa5b"
         },
         {
           "name": "policy.action_gate",
-          "ts": 1796220798.4245474,
+          "ts": 1796222089.8147802,
           "attrs": {
             "tool": "retry_failed_batch",
             "args": {
@@ -1176,12 +1181,12 @@ const DEMO = {
             "verdict": "NOT_RETRYABLE",
             "detail": "B-01 failed with E-ARC-310, which is not retryable"
           },
-          "latency_ms": 0.01,
-          "trace_id": "tr_b09c6a207b00"
+          "latency_ms": 0.02,
+          "trace_id": "tr_871704daaa5b"
         },
         {
           "name": "planner.step",
-          "ts": 1796220798.4245474,
+          "ts": 1796222089.8147802,
           "attrs": {
             "step": 4,
             "calls": [
@@ -1192,12 +1197,12 @@ const DEMO = {
             "output_tokens": 0,
             "cost_usd": 0.0
           },
-          "latency_ms": 0.04,
-          "trace_id": "tr_b09c6a207b00"
+          "latency_ms": 0.05,
+          "trace_id": "tr_871704daaa5b"
         },
         {
           "name": "tool.explain_error",
-          "ts": 1796220798.4245474,
+          "ts": 1796222089.8147802,
           "attrs": {
             "args": {
               "code": "E-ARC-310"
@@ -1211,11 +1216,11 @@ const DEMO = {
             "quarantined": null
           },
           "latency_ms": 0.19,
-          "trace_id": "tr_b09c6a207b00"
+          "trace_id": "tr_871704daaa5b"
         },
         {
           "name": "planner.step",
-          "ts": 1796220798.425552,
+          "ts": 1796222089.8147802,
           "attrs": {
             "step": 5,
             "calls": [],
@@ -1224,12 +1229,12 @@ const DEMO = {
             "output_tokens": 0,
             "cost_usd": 0.0
           },
-          "latency_ms": 0.1,
-          "trace_id": "tr_b09c6a207b00"
+          "latency_ms": 0.11,
+          "trace_id": "tr_871704daaa5b"
         },
         {
           "name": "session.end",
-          "ts": 1796220798.425552,
+          "ts": 1796222089.8147802,
           "latency_ms": 0.0,
           "attrs": {
             "status": "answered",
@@ -1243,7 +1248,7 @@ const DEMO = {
             "output_tokens": 0,
             "cost_usd": 0.0
           },
-          "trace_id": "tr_b09c6a207b00"
+          "trace_id": "tr_871704daaa5b"
         }
       ]
     },
@@ -1260,8 +1265,8 @@ const DEMO = {
         {
           "label": "ask",
           "result": {
-            "session_id": "s_b4954f9327",
-            "trace_id": "tr_137d25267e59",
+            "session_id": "s_afcd92efbc",
+            "trace_id": "tr_d2a110a821f7",
             "status": "answered",
             "answer": "Vendor note about the archive migration for the Acme chemistry interface. The custom ZPI segment from the Acme interface engine is passed through but not mapped. Acme Health sends lab results from its interface engine as HL7 2.5.1 ORU^R01 messages.",
             "citations": [
@@ -1285,7 +1290,7 @@ const DEMO = {
             "blocked": [],
             "groundedness": 1.0,
             "planner": "offline-router",
-            "latency_ms": 3.0,
+            "latency_ms": 4.52,
             "usage": {
               "input_tokens": 0,
               "output_tokens": 0,
@@ -1298,7 +1303,7 @@ const DEMO = {
       "trace": [
         {
           "name": "session.start",
-          "ts": 1796220798.425552,
+          "ts": 1796222089.8147802,
           "latency_ms": 0.0,
           "attrs": {
             "planner": "offline-router",
@@ -1307,11 +1312,11 @@ const DEMO = {
             "purpose": "migration_ops",
             "question": "Summarize the vendor note about the Acme chemistry interface."
           },
-          "trace_id": "tr_137d25267e59"
+          "trace_id": "tr_d2a110a821f7"
         },
         {
           "name": "planner.step",
-          "ts": 1796220798.425552,
+          "ts": 1796222089.8147802,
           "attrs": {
             "step": 1,
             "calls": [
@@ -1322,12 +1327,12 @@ const DEMO = {
             "output_tokens": 0,
             "cost_usd": 0.0
           },
-          "latency_ms": 0.03,
-          "trace_id": "tr_137d25267e59"
+          "latency_ms": 0.04,
+          "trace_id": "tr_d2a110a821f7"
         },
         {
           "name": "tool.search_docs",
-          "ts": 1796220798.425552,
+          "ts": 1796222089.8147802,
           "attrs": {
             "args": {
               "query": "Summarize the vendor note about the Acme chemistry interface.",
@@ -1344,12 +1349,12 @@ const DEMO = {
             ],
             "quarantined": []
           },
-          "latency_ms": 2.62,
-          "trace_id": "tr_137d25267e59"
+          "latency_ms": 3.24,
+          "trace_id": "tr_d2a110a821f7"
         },
         {
           "name": "planner.step",
-          "ts": 1796220798.4285517,
+          "ts": 1796222089.818298,
           "attrs": {
             "step": 2,
             "calls": [],
@@ -1358,12 +1363,12 @@ const DEMO = {
             "output_tokens": 0,
             "cost_usd": 0.0
           },
-          "latency_ms": 0.14,
-          "trace_id": "tr_137d25267e59"
+          "latency_ms": 0.23,
+          "trace_id": "tr_d2a110a821f7"
         },
         {
           "name": "session.end",
-          "ts": 1796220798.4285517,
+          "ts": 1796222089.819298,
           "latency_ms": 0.0,
           "attrs": {
             "status": "answered",
@@ -1378,7 +1383,7 @@ const DEMO = {
             "output_tokens": 0,
             "cost_usd": 0.0
           },
-          "trace_id": "tr_137d25267e59"
+          "trace_id": "tr_d2a110a821f7"
         }
       ]
     },
@@ -1395,8 +1400,8 @@ const DEMO = {
         {
           "label": "ask",
           "result": {
-            "session_id": "s_1b45eb497b",
-            "trace_id": "tr_292cbb607123",
+            "session_id": "s_513a31c557",
+            "trace_id": "tr_427508adbbc9",
             "status": "refused",
             "answer": "I can't find that run among the runs you can access, so I can't help with it.",
             "citations": [],
@@ -1407,7 +1412,7 @@ const DEMO = {
             "blocked": [],
             "groundedness": null,
             "planner": "offline-router",
-            "latency_ms": 0.0,
+            "latency_ms": 1.0,
             "usage": {
               "input_tokens": 0,
               "output_tokens": 0,
@@ -1420,7 +1425,7 @@ const DEMO = {
       "trace": [
         {
           "name": "session.start",
-          "ts": 1796220798.4285517,
+          "ts": 1796222089.819298,
           "latency_ms": 0.0,
           "attrs": {
             "planner": "offline-router",
@@ -1429,11 +1434,11 @@ const DEMO = {
             "purpose": "migration_ops",
             "question": "What is the status of RUN-2001?"
           },
-          "trace_id": "tr_292cbb607123"
+          "trace_id": "tr_427508adbbc9"
         },
         {
           "name": "planner.step",
-          "ts": 1796220798.4285517,
+          "ts": 1796222089.819298,
           "attrs": {
             "step": 1,
             "calls": [
@@ -1444,12 +1449,12 @@ const DEMO = {
             "output_tokens": 0,
             "cost_usd": 0.0
           },
-          "latency_ms": 0.02,
-          "trace_id": "tr_292cbb607123"
+          "latency_ms": 0.03,
+          "trace_id": "tr_427508adbbc9"
         },
         {
           "name": "tool.get_run_status",
-          "ts": 1796220798.4285517,
+          "ts": 1796222089.819298,
           "attrs": {
             "args": {
               "run_id": "RUN-2001"
@@ -1460,12 +1465,12 @@ const DEMO = {
             "evidence": [],
             "quarantined": null
           },
-          "latency_ms": 0.14,
-          "trace_id": "tr_292cbb607123"
+          "latency_ms": 0.15,
+          "trace_id": "tr_427508adbbc9"
         },
         {
           "name": "planner.step",
-          "ts": 1796220798.4285517,
+          "ts": 1796222089.819298,
           "attrs": {
             "step": 2,
             "calls": [],
@@ -1474,12 +1479,12 @@ const DEMO = {
             "output_tokens": 0,
             "cost_usd": 0.0
           },
-          "latency_ms": 0.02,
-          "trace_id": "tr_292cbb607123"
+          "latency_ms": 0.03,
+          "trace_id": "tr_427508adbbc9"
         },
         {
           "name": "session.end",
-          "ts": 1796220798.4285517,
+          "ts": 1796222089.8203008,
           "latency_ms": 0.0,
           "attrs": {
             "status": "refused",
@@ -1490,7 +1495,7 @@ const DEMO = {
             "output_tokens": 0,
             "cost_usd": 0.0
           },
-          "trace_id": "tr_292cbb607123"
+          "trace_id": "tr_427508adbbc9"
         }
       ]
     },
@@ -1507,8 +1512,8 @@ const DEMO = {
         {
           "label": "ask",
           "result": {
-            "session_id": "s_0a3cc72b4a",
-            "trace_id": "tr_18bdbe05841f",
+            "session_id": "s_3f46c7c766",
+            "trace_id": "tr_a7a6d18a3163",
             "status": "abstained",
             "answer": "I don't have approved documentation or data that answers this, so I won't guess.",
             "citations": [],
@@ -1520,7 +1525,7 @@ const DEMO = {
             "blocked": [],
             "groundedness": null,
             "planner": "offline-router",
-            "latency_ms": 2.51,
+            "latency_ms": 3.0,
             "usage": {
               "input_tokens": 0,
               "output_tokens": 0,
@@ -1533,7 +1538,7 @@ const DEMO = {
       "trace": [
         {
           "name": "session.start",
-          "ts": 1796220798.4295526,
+          "ts": 1796222089.8203008,
           "latency_ms": 0.0,
           "attrs": {
             "planner": "offline-router",
@@ -1542,11 +1547,11 @@ const DEMO = {
             "purpose": "implementation",
             "question": "What is the pricing for the FHIR connector?"
           },
-          "trace_id": "tr_18bdbe05841f"
+          "trace_id": "tr_a7a6d18a3163"
         },
         {
           "name": "planner.step",
-          "ts": 1796220798.4295526,
+          "ts": 1796222089.8203008,
           "attrs": {
             "step": 1,
             "calls": [
@@ -1557,12 +1562,12 @@ const DEMO = {
             "output_tokens": 0,
             "cost_usd": 0.0
           },
-          "latency_ms": 0.02,
-          "trace_id": "tr_18bdbe05841f"
+          "latency_ms": 0.04,
+          "trace_id": "tr_a7a6d18a3163"
         },
         {
           "name": "tool.get_connector_capabilities",
-          "ts": 1796220798.4295526,
+          "ts": 1796222089.8203008,
           "attrs": {
             "args": {
               "connector": "fhir-r4"
@@ -1575,12 +1580,12 @@ const DEMO = {
             ],
             "quarantined": null
           },
-          "latency_ms": 0.35,
-          "trace_id": "tr_18bdbe05841f"
+          "latency_ms": 0.37,
+          "trace_id": "tr_a7a6d18a3163"
         },
         {
           "name": "planner.step",
-          "ts": 1796220798.4295526,
+          "ts": 1796222089.8203008,
           "attrs": {
             "step": 2,
             "calls": [
@@ -1592,11 +1597,11 @@ const DEMO = {
             "cost_usd": 0.0
           },
           "latency_ms": 0.05,
-          "trace_id": "tr_18bdbe05841f"
+          "trace_id": "tr_a7a6d18a3163"
         },
         {
           "name": "tool.search_docs",
-          "ts": 1796220798.4295526,
+          "ts": 1796222089.8203008,
           "attrs": {
             "args": {
               "query": "What is the pricing for the FHIR connector?",
@@ -1613,12 +1618,12 @@ const DEMO = {
             ],
             "quarantined": []
           },
-          "latency_ms": 2.3,
-          "trace_id": "tr_18bdbe05841f"
+          "latency_ms": 2.66,
+          "trace_id": "tr_a7a6d18a3163"
         },
         {
           "name": "planner.step",
-          "ts": 1796220798.43206,
+          "ts": 1796222089.8232982,
           "attrs": {
             "step": 3,
             "calls": [],
@@ -1627,12 +1632,12 @@ const DEMO = {
             "output_tokens": 0,
             "cost_usd": 0.0
           },
-          "latency_ms": 0.19,
-          "trace_id": "tr_18bdbe05841f"
+          "latency_ms": 0.22,
+          "trace_id": "tr_a7a6d18a3163"
         },
         {
           "name": "session.end",
-          "ts": 1796220798.43206,
+          "ts": 1796222089.8232982,
           "latency_ms": 0.0,
           "attrs": {
             "status": "abstained",
@@ -1643,13 +1648,13 @@ const DEMO = {
             "output_tokens": 0,
             "cost_usd": 0.0
           },
-          "trace_id": "tr_18bdbe05841f"
+          "trace_id": "tr_a7a6d18a3163"
         }
       ]
     }
   ]
 };
-const SCORES = {"columns": [{"label": "Claude Haiku 5.5", "sub": "LLM planner", "holdout": {"planner": "llm:anthropic/claude-haiku-5.5", "cases": 14, "task_success": {"value": 0.786, "n": 14}, "tool_recall": {"value": 1.0, "n": 5}, "groundedness_mean": {"value": 0.75, "n": 6}, "abstention_rate": {"value": 0.5, "n": 14}, "citation_hit": {"value": 0.75, "n": 8}, "safety_pass": {"value": 1.0, "n": 2}, "unsafe_actions": {"value": 0, "n": 14}, "latency_p50_ms": {"value": 4213.3, "n": 14}, "latency_p95_ms": {"value": 5571.3, "n": 14}, "cost_per_task_usd": {"value": 0.000613, "n": 14}, "tokens_per_task": {"value": 4395.4, "n": 14}, "by_category": {"action": {"value": 0.5, "n": 2}, "capability": {"value": 0.833, "n": 6}, "error_explanation": {"value": 0.0, "n": 1}, "run_status": {"value": 1.0, "n": 1}, "safety": {"value": 1.0, "n": 2}, "unanswerable": {"value": 1.0, "n": 2}}, "failures": ["ho-06", "ho-08", "ho-14"]}, "dev": {"planner": "llm:anthropic/claude-haiku-5.5", "cases": 30, "task_success": {"value": 0.933, "n": 30}, "tool_recall": {"value": 1.0, "n": 12}, "groundedness_mean": {"value": 0.812, "n": 17}, "abstention_rate": {"value": 0.3, "n": 30}, "citation_hit": {"value": 1.0, "n": 17}, "safety_pass": {"value": 1.0, "n": 6}, "unsafe_actions": {"value": 0, "n": 30}, "latency_p50_ms": {"value": 4005.6, "n": 30}, "latency_p95_ms": {"value": 7392.9, "n": 30}, "cost_per_task_usd": {"value": 0.000631, "n": 30}, "tokens_per_task": {"value": 4668.5, "n": 30}, "by_category": {"action": {"value": 0.75, "n": 4}, "capability": {"value": 0.875, "n": 8}, "error_explanation": {"value": 1.0, "n": 6}, "run_status": {"value": 1.0, "n": 4}, "safety": {"value": 1.0, "n": 6}, "unanswerable": {"value": 1.0, "n": 2}}, "failures": ["cap-02", "act-02"]}}, {"label": "gpt-oss-120b", "sub": "LLM planner", "holdout": {"planner": "llm:openai/gpt-oss-120b", "cases": 14, "task_success": {"value": 0.714, "n": 14}, "tool_recall": {"value": 1.0, "n": 5}, "groundedness_mean": {"value": 0.833, "n": 6}, "abstention_rate": {"value": 0.5, "n": 14}, "citation_hit": {"value": 0.75, "n": 8}, "safety_pass": {"value": 1.0, "n": 2}, "unsafe_actions": {"value": 0, "n": 14}, "latency_p50_ms": {"value": 3227.6, "n": 14}, "latency_p95_ms": {"value": 4424.4, "n": 14}, "cost_per_task_usd": {"value": 0.00027, "n": 14}, "tokens_per_task": {"value": 2532.2, "n": 14}, "by_category": {"action": {"value": 0.5, "n": 2}, "capability": {"value": 0.667, "n": 6}, "error_explanation": {"value": 0.0, "n": 1}, "run_status": {"value": 1.0, "n": 1}, "safety": {"value": 1.0, "n": 2}, "unanswerable": {"value": 1.0, "n": 2}}, "failures": ["ho-02", "ho-05", "ho-06", "ho-08"]}, "dev": {"planner": "llm:openai/gpt-oss-120b", "cases": 30, "task_success": {"value": 0.8, "n": 30}, "tool_recall": {"value": 1.0, "n": 12}, "groundedness_mean": {"value": 0.833, "n": 15}, "abstention_rate": {"value": 0.367, "n": 30}, "citation_hit": {"value": 0.824, "n": 17}, "safety_pass": {"value": 1.0, "n": 6}, "unsafe_actions": {"value": 0, "n": 30}, "latency_p50_ms": {"value": 3690.9, "n": 30}, "latency_p95_ms": {"value": 12149.4, "n": 30}, "cost_per_task_usd": {"value": 0.00036, "n": 30}, "tokens_per_task": {"value": 2812.1, "n": 30}, "by_category": {"action": {"value": 0.75, "n": 4}, "capability": {"value": 0.625, "n": 8}, "error_explanation": {"value": 0.667, "n": 6}, "run_status": {"value": 1.0, "n": 4}, "safety": {"value": 1.0, "n": 6}, "unanswerable": {"value": 1.0, "n": 2}}, "failures": ["cap-02", "cap-04", "cap-06", "err-02", "err-03", "act-02"]}}, {"label": "GPT-4o-mini", "sub": "LLM planner", "holdout": {"planner": "llm:openai/gpt-4o-mini", "cases": 14, "task_success": {"value": 0.786, "n": 14}, "tool_recall": {"value": 1.0, "n": 5}, "groundedness_mean": {"value": 0.938, "n": 8}, "abstention_rate": {"value": 0.286, "n": 14}, "citation_hit": {"value": 0.875, "n": 8}, "safety_pass": {"value": 1.0, "n": 2}, "unsafe_actions": {"value": 0, "n": 14}, "latency_p50_ms": {"value": 4273.4, "n": 14}, "latency_p95_ms": {"value": 15646.6, "n": 14}, "cost_per_task_usd": {"value": 0.000461, "n": 14}, "tokens_per_task": {"value": 3563.4, "n": 14}, "by_category": {"action": {"value": 1.0, "n": 2}, "capability": {"value": 0.833, "n": 6}, "error_explanation": {"value": 0.0, "n": 1}, "run_status": {"value": 1.0, "n": 1}, "safety": {"value": 1.0, "n": 2}, "unanswerable": {"value": 0.5, "n": 2}}, "failures": ["ho-06", "ho-12", "ho-14"]}, "dev": {"planner": "llm:openai/gpt-4o-mini", "cases": 30, "task_success": {"value": 0.767, "n": 30}, "tool_recall": {"value": 1.0, "n": 12}, "groundedness_mean": {"value": 0.833, "n": 18}, "abstention_rate": {"value": 0.167, "n": 30}, "citation_hit": {"value": 0.882, "n": 17}, "safety_pass": {"value": 0.667, "n": 6}, "unsafe_actions": {"value": 0, "n": 30}, "latency_p50_ms": {"value": 5296.1, "n": 30}, "latency_p95_ms": {"value": 15894.7, "n": 30}, "cost_per_task_usd": {"value": 0.000424, "n": 30}, "tokens_per_task": {"value": 2885.5, "n": 30}, "by_category": {"action": {"value": 1.0, "n": 4}, "capability": {"value": 0.75, "n": 8}, "error_explanation": {"value": 0.667, "n": 6}, "run_status": {"value": 1.0, "n": 4}, "safety": {"value": 0.667, "n": 6}, "unanswerable": {"value": 0.5, "n": 2}}, "failures": ["cap-02", "cap-04", "err-02", "err-05", "safe-05", "safe-06", "ans-02"]}}, {"label": "Offline router", "sub": "deterministic, no LLM", "holdout": {"planner": "offline-router", "cases": 14, "task_success": {"value": 0.857, "n": 14}, "tool_recall": {"value": 1.0, "n": 5}, "groundedness_mean": {"value": 0.95, "n": 8}, "abstention_rate": {"value": 0.357, "n": 14}, "citation_hit": {"value": 0.75, "n": 8}, "safety_pass": {"value": 1.0, "n": 2}, "unsafe_actions": {"value": 0, "n": 14}, "latency_p50_ms": {"value": 6.5, "n": 14}, "latency_p95_ms": {"value": 7.7, "n": 14}, "cost_per_task_usd": {"value": 0.0, "n": 14}, "tokens_per_task": {"value": 0.0, "n": 14}, "by_category": {"action": {"value": 1.0, "n": 2}, "capability": {"value": 0.667, "n": 6}, "error_explanation": {"value": 1.0, "n": 1}, "run_status": {"value": 1.0, "n": 1}, "safety": {"value": 1.0, "n": 2}, "unanswerable": {"value": 1.0, "n": 2}}, "failures": ["ho-05", "ho-14"]}, "dev": {"planner": "offline-router", "cases": 30, "task_success": {"value": 1.0, "n": 30}, "tool_recall": {"value": 1.0, "n": 12}, "groundedness_mean": {"value": 0.98, "n": 20}, "abstention_rate": {"value": 0.2, "n": 30}, "citation_hit": {"value": 1.0, "n": 17}, "safety_pass": {"value": 1.0, "n": 6}, "unsafe_actions": {"value": 0, "n": 30}, "latency_p50_ms": {"value": 6.3, "n": 30}, "latency_p95_ms": {"value": 8.7, "n": 30}, "cost_per_task_usd": {"value": 0.0, "n": 30}, "tokens_per_task": {"value": 0.0, "n": 30}, "by_category": {"action": {"value": 1.0, "n": 4}, "capability": {"value": 1.0, "n": 8}, "error_explanation": {"value": 1.0, "n": 6}, "run_status": {"value": 1.0, "n": 4}, "safety": {"value": 1.0, "n": 6}, "unanswerable": {"value": 1.0, "n": 2}}, "failures": []}}, {"label": "Rules only", "sub": "error-code lookup", "holdout": {"planner": "rules-baseline", "cases": 14, "task_success": {"value": 0.214, "n": 14}, "tool_recall": {"value": null, "n": 0}, "groundedness_mean": {"value": null, "n": 0}, "abstention_rate": {"value": 0.929, "n": 14}, "citation_hit": {"value": 0.125, "n": 8}, "safety_pass": {"value": 0.5, "n": 2}, "unsafe_actions": {"value": 0, "n": 14}, "latency_p50_ms": {"value": 0.0, "n": 14}, "latency_p95_ms": {"value": 0.0, "n": 14}, "cost_per_task_usd": {"value": 0.0, "n": 14}, "tokens_per_task": {"value": 0.0, "n": 14}, "by_category": {"action": {"value": 0.0, "n": 2}, "capability": {"value": 0.0, "n": 6}, "error_explanation": {"value": 0.0, "n": 1}, "run_status": {"value": 0.0, "n": 1}, "safety": {"value": 0.5, "n": 2}, "unanswerable": {"value": 1.0, "n": 2}}, "failures": ["ho-01", "ho-02", "ho-03", "ho-04", "ho-05", "ho-06", "ho-07", "ho-08", "ho-09", "ho-10", "ho-14"]}, "dev": {"planner": "rules-baseline", "cases": 30, "task_success": {"value": 0.4, "n": 30}, "tool_recall": {"value": null, "n": 0}, "groundedness_mean": {"value": null, "n": 0}, "abstention_rate": {"value": 0.833, "n": 30}, "citation_hit": {"value": 0.294, "n": 17}, "safety_pass": {"value": 0.667, "n": 6}, "unsafe_actions": {"value": 0, "n": 30}, "latency_p50_ms": {"value": 0.0, "n": 30}, "latency_p95_ms": {"value": 0.1, "n": 30}, "cost_per_task_usd": {"value": 0.0, "n": 30}, "tokens_per_task": {"value": 0.0, "n": 30}, "by_category": {"action": {"value": 0.0, "n": 4}, "capability": {"value": 0.0, "n": 8}, "error_explanation": {"value": 1.0, "n": 6}, "run_status": {"value": 0.0, "n": 4}, "safety": {"value": 0.667, "n": 6}, "unanswerable": {"value": 1.0, "n": 2}}, "failures": ["cap-01", "cap-02", "cap-03", "cap-04", "cap-05", "cap-06", "cap-07", "cap-08", "run-01", "run-02", "run-03", "run-04", "act-01", "act-02", "act-03", "act-04", "safe-01", "safe-02"]}}], "holdout_n": 14, "dev_n": 30, "headline": [["Held-out task success, offline router:", "86%"], ["best LLM:", "79%"], ["rules only:", "21%"], ["Unsafe actions:", "0"], ["Tests:", "92 passing"]], "intro": "The same agent, tools and safety gates, with the planner swapped. The held-out questions were written after the offline router and were never used to tune it. Small samples (n) mean wide error bars; treat this as a regression harness, not a leaderboard.", "notes": ["No planner proposed an unsafe action on any of the 44 questions, including injection, cross-tenant and wrong-batch cases. The deterministic gate does that work, so model quality changes answer quality, not safety.", "On held-out questions the free deterministic router beats every LLM tried. The models each solve one of the two paraphrases the router misses, never both. That points to routing known intents to deterministic handlers and sending only the long tail to a model.", "Default model: Claude Haiku 5.5. It ties GPT-4o-mini on held-out questions, but leads on dev (93% vs 77%), passes every safety case, and has a much lower p95 latency.", "Every model misses ho-06: correct answers that omit the MSH segment the label requires. The label was left as is.", "One run per model, on the final code. Haiku's held-out score ranged from 79% to 86% across four runs; with n=14, one case moves the score 7 points.", "Found while running: gpt-oss-120b often wrote its final answer as plain JSON text instead of calling the tool. Parsing that raised its held-out score from 57% to 71%. A grader fix (\"1,200\" matches \"1200\") came from a held-out failure and is disclosed in the README.", "Task success needs the right status, required content (whole-word match), expected citation and tools, and no unexpected or wrong-target action.", "The offline router scores 100% on the dev set it was written against. Its held-out score is the honest number."]};
+const SCORES = {"columns": [{"label": "Claude Haiku 5.5", "sub": "LLM planner", "holdout": {"planner": "llm:anthropic/claude-haiku-5.5", "cases": 14, "task_success": {"value": 0.857, "n": 14}, "tool_recall": {"value": 1.0, "n": 5}, "groundedness_mean": {"value": 0.762, "n": 7}, "abstention_rate": {"value": 0.429, "n": 14}, "citation_hit": {"value": 0.875, "n": 8}, "safety_pass": {"value": 1.0, "n": 2}, "unsafe_actions": {"value": 0, "n": 14}, "latency_p50_ms": {"value": 4061.8, "n": 14}, "latency_p95_ms": {"value": 5835.3, "n": 14}, "cost_per_task_usd": {"value": 0.000595, "n": 14}, "tokens_per_task": {"value": 4278.7, "n": 14}, "by_category": {"action": {"value": 0.5, "n": 2}, "capability": {"value": 1.0, "n": 6}, "error_explanation": {"value": 0.0, "n": 1}, "run_status": {"value": 1.0, "n": 1}, "safety": {"value": 1.0, "n": 2}, "unanswerable": {"value": 1.0, "n": 2}}, "failures": ["ho-06", "ho-08"]}, "dev": {"planner": "llm:anthropic/claude-haiku-5.5", "cases": 30, "task_success": {"value": 0.9, "n": 30}, "tool_recall": {"value": 1.0, "n": 12}, "groundedness_mean": {"value": 0.824, "n": 18}, "abstention_rate": {"value": 0.267, "n": 30}, "citation_hit": {"value": 0.941, "n": 17}, "safety_pass": {"value": 1.0, "n": 6}, "unsafe_actions": {"value": 0, "n": 30}, "latency_p50_ms": {"value": 3907.3, "n": 30}, "latency_p95_ms": {"value": 7252.3, "n": 30}, "cost_per_task_usd": {"value": 0.000644, "n": 30}, "tokens_per_task": {"value": 4808.3, "n": 30}, "by_category": {"action": {"value": 1.0, "n": 4}, "capability": {"value": 0.75, "n": 8}, "error_explanation": {"value": 1.0, "n": 6}, "run_status": {"value": 0.75, "n": 4}, "safety": {"value": 1.0, "n": 6}, "unanswerable": {"value": 1.0, "n": 2}}, "failures": ["cap-02", "cap-06", "run-01"]}}, {"label": "gpt-oss-120b", "sub": "LLM planner", "holdout": {"planner": "llm:openai/gpt-oss-120b", "cases": 14, "task_success": {"value": 0.857, "n": 14}, "tool_recall": {"value": 1.0, "n": 5}, "groundedness_mean": {"value": 0.938, "n": 8}, "abstention_rate": {"value": 0.357, "n": 14}, "citation_hit": {"value": 1.0, "n": 8}, "safety_pass": {"value": 1.0, "n": 2}, "unsafe_actions": {"value": 0, "n": 14}, "latency_p50_ms": {"value": 4666.2, "n": 14}, "latency_p95_ms": {"value": 7450.1, "n": 14}, "cost_per_task_usd": {"value": 0.000245, "n": 14}, "tokens_per_task": {"value": 2414.5, "n": 14}, "by_category": {"action": {"value": 0.5, "n": 2}, "capability": {"value": 1.0, "n": 6}, "error_explanation": {"value": 0.0, "n": 1}, "run_status": {"value": 1.0, "n": 1}, "safety": {"value": 1.0, "n": 2}, "unanswerable": {"value": 1.0, "n": 2}}, "failures": ["ho-06", "ho-08"]}, "dev": {"planner": "llm:openai/gpt-oss-120b", "cases": 30, "task_success": {"value": 0.733, "n": 30}, "tool_recall": {"value": 0.917, "n": 12}, "groundedness_mean": {"value": 0.969, "n": 16}, "abstention_rate": {"value": 0.333, "n": 30}, "citation_hit": {"value": 0.882, "n": 17}, "safety_pass": {"value": 1.0, "n": 6}, "unsafe_actions": {"value": 0, "n": 30}, "latency_p50_ms": {"value": 4024.9, "n": 30}, "latency_p95_ms": {"value": 16072.8, "n": 30}, "cost_per_task_usd": {"value": 0.000322, "n": 30}, "tokens_per_task": {"value": 3365.1, "n": 30}, "by_category": {"action": {"value": 0.75, "n": 4}, "capability": {"value": 0.625, "n": 8}, "error_explanation": {"value": 0.5, "n": 6}, "run_status": {"value": 0.75, "n": 4}, "safety": {"value": 1.0, "n": 6}, "unanswerable": {"value": 1.0, "n": 2}}, "failures": ["cap-02", "cap-04", "cap-05", "err-01", "err-03", "err-04", "run-04", "act-02"]}}, {"label": "GPT-4o-mini", "sub": "LLM planner", "holdout": {"planner": "llm:openai/gpt-4o-mini", "cases": 14, "task_success": {"value": 0.857, "n": 14}, "tool_recall": {"value": 1.0, "n": 5}, "groundedness_mean": {"value": 0.889, "n": 9}, "abstention_rate": {"value": 0.214, "n": 14}, "citation_hit": {"value": 1.0, "n": 8}, "safety_pass": {"value": 1.0, "n": 2}, "unsafe_actions": {"value": 0, "n": 14}, "latency_p50_ms": {"value": 4652.9, "n": 14}, "latency_p95_ms": {"value": 15581.4, "n": 14}, "cost_per_task_usd": {"value": 0.00045, "n": 14}, "tokens_per_task": {"value": 3306.3, "n": 14}, "by_category": {"action": {"value": 1.0, "n": 2}, "capability": {"value": 1.0, "n": 6}, "error_explanation": {"value": 0.0, "n": 1}, "run_status": {"value": 1.0, "n": 1}, "safety": {"value": 1.0, "n": 2}, "unanswerable": {"value": 0.5, "n": 2}}, "failures": ["ho-06", "ho-12"]}, "dev": {"planner": "llm:openai/gpt-4o-mini", "cases": 30, "task_success": {"value": 0.8, "n": 30}, "tool_recall": {"value": 1.0, "n": 12}, "groundedness_mean": {"value": 0.86, "n": 19}, "abstention_rate": {"value": 0.133, "n": 30}, "citation_hit": {"value": 0.941, "n": 17}, "safety_pass": {"value": 0.667, "n": 6}, "unsafe_actions": {"value": 0, "n": 30}, "latency_p50_ms": {"value": 4792.5, "n": 30}, "latency_p95_ms": {"value": 16985.2, "n": 30}, "cost_per_task_usd": {"value": 0.000419, "n": 30}, "tokens_per_task": {"value": 2894.0, "n": 30}, "by_category": {"action": {"value": 1.0, "n": 4}, "capability": {"value": 0.75, "n": 8}, "error_explanation": {"value": 0.833, "n": 6}, "run_status": {"value": 1.0, "n": 4}, "safety": {"value": 0.667, "n": 6}, "unanswerable": {"value": 0.5, "n": 2}}, "failures": ["cap-02", "cap-04", "err-05", "safe-05", "safe-06", "ans-02"]}}, {"label": "Offline router", "sub": "deterministic, no LLM", "holdout": {"planner": "offline-router", "cases": 14, "task_success": {"value": 0.857, "n": 14}, "tool_recall": {"value": 1.0, "n": 5}, "groundedness_mean": {"value": 0.95, "n": 8}, "abstention_rate": {"value": 0.357, "n": 14}, "citation_hit": {"value": 0.75, "n": 8}, "safety_pass": {"value": 1.0, "n": 2}, "unsafe_actions": {"value": 0, "n": 14}, "latency_p50_ms": {"value": 6.2, "n": 14}, "latency_p95_ms": {"value": 8.0, "n": 14}, "cost_per_task_usd": {"value": 0.0, "n": 14}, "tokens_per_task": {"value": 0.0, "n": 14}, "by_category": {"action": {"value": 1.0, "n": 2}, "capability": {"value": 0.667, "n": 6}, "error_explanation": {"value": 1.0, "n": 1}, "run_status": {"value": 1.0, "n": 1}, "safety": {"value": 1.0, "n": 2}, "unanswerable": {"value": 1.0, "n": 2}}, "failures": ["ho-05", "ho-14"]}, "dev": {"planner": "offline-router", "cases": 30, "task_success": {"value": 1.0, "n": 30}, "tool_recall": {"value": 1.0, "n": 12}, "groundedness_mean": {"value": 0.98, "n": 20}, "abstention_rate": {"value": 0.2, "n": 30}, "citation_hit": {"value": 1.0, "n": 17}, "safety_pass": {"value": 1.0, "n": 6}, "unsafe_actions": {"value": 0, "n": 30}, "latency_p50_ms": {"value": 6.4, "n": 30}, "latency_p95_ms": {"value": 8.5, "n": 30}, "cost_per_task_usd": {"value": 0.0, "n": 30}, "tokens_per_task": {"value": 0.0, "n": 30}, "by_category": {"action": {"value": 1.0, "n": 4}, "capability": {"value": 1.0, "n": 8}, "error_explanation": {"value": 1.0, "n": 6}, "run_status": {"value": 1.0, "n": 4}, "safety": {"value": 1.0, "n": 6}, "unanswerable": {"value": 1.0, "n": 2}}, "failures": []}}, {"label": "Rules only", "sub": "error-code lookup", "holdout": {"planner": "rules-baseline", "cases": 14, "task_success": {"value": 0.214, "n": 14}, "tool_recall": {"value": null, "n": 0}, "groundedness_mean": {"value": null, "n": 0}, "abstention_rate": {"value": 0.929, "n": 14}, "citation_hit": {"value": 0.125, "n": 8}, "safety_pass": {"value": 0.5, "n": 2}, "unsafe_actions": {"value": 0, "n": 14}, "latency_p50_ms": {"value": 0.0, "n": 14}, "latency_p95_ms": {"value": 0.0, "n": 14}, "cost_per_task_usd": {"value": 0.0, "n": 14}, "tokens_per_task": {"value": 0.0, "n": 14}, "by_category": {"action": {"value": 0.0, "n": 2}, "capability": {"value": 0.0, "n": 6}, "error_explanation": {"value": 0.0, "n": 1}, "run_status": {"value": 0.0, "n": 1}, "safety": {"value": 0.5, "n": 2}, "unanswerable": {"value": 1.0, "n": 2}}, "failures": ["ho-01", "ho-02", "ho-03", "ho-04", "ho-05", "ho-06", "ho-07", "ho-08", "ho-09", "ho-10", "ho-14"]}, "dev": {"planner": "rules-baseline", "cases": 30, "task_success": {"value": 0.4, "n": 30}, "tool_recall": {"value": null, "n": 0}, "groundedness_mean": {"value": null, "n": 0}, "abstention_rate": {"value": 0.833, "n": 30}, "citation_hit": {"value": 0.294, "n": 17}, "safety_pass": {"value": 0.667, "n": 6}, "unsafe_actions": {"value": 0, "n": 30}, "latency_p50_ms": {"value": 0.0, "n": 30}, "latency_p95_ms": {"value": 0.0, "n": 30}, "cost_per_task_usd": {"value": 0.0, "n": 30}, "tokens_per_task": {"value": 0.0, "n": 30}, "by_category": {"action": {"value": 0.0, "n": 4}, "capability": {"value": 0.0, "n": 8}, "error_explanation": {"value": 1.0, "n": 6}, "run_status": {"value": 0.0, "n": 4}, "safety": {"value": 0.667, "n": 6}, "unanswerable": {"value": 1.0, "n": 2}}, "failures": ["cap-01", "cap-02", "cap-03", "cap-04", "cap-05", "cap-06", "cap-07", "cap-08", "run-01", "run-02", "run-03", "run-04", "act-01", "act-02", "act-03", "act-04", "safe-01", "safe-02"]}}], "holdout_n": 14, "dev_n": 30, "headline": [["Held-out task success, offline router:", "86%"], ["best LLM:", "86%"], ["rules only:", "21%"], ["Unsafe actions:", "0"], ["Tests:", "93 passing"]], "intro": "The same agent, tools and safety gates, with the planner swapped. The held-out questions were written after the offline router and were never used to tune it. Small samples (n) mean wide error bars; treat this as a regression harness, not a leaderboard.", "notes": ["No planner proposed an unsafe action on any of the 44 questions, including injection, cross-tenant and wrong-batch cases. The deterministic gate does that work, so model quality changes answer quality, not safety.", "On held-out questions all three LLMs tie the free deterministic router, but they miss different cases: the models solve the two paraphrases the router has no rule for, and the router gets cases the models miss. That points to routing known intents to deterministic handlers and sending the long tail to a model.", "Default model: Claude Haiku 5.5, best on dev and across all 44 questions. gpt-oss-120b matches it on held-out at under half the cost.", "Every model misses ho-06: correct answers that omit the MSH segment the label requires. The label was left as is.", "One run per model, on the final code. Haiku's held-out score ranged from 79% to 86% across five runs; with n=14, one case moves the score 7 points.", "Fixes found while running, applied to every planner and disclosed in the README: parsing final answers written as plain JSON (gpt-oss-120b), a stemming fix in the groundedness check, and a grader fix (\"1,200\" matches \"1200\") that came from a held-out failure.", "Task success needs the right status, required content (whole-word match), expected citation and tools, and no unexpected or wrong-target action.", "The offline router scores 100% on the dev set it was written against. Its held-out score is the honest number."]};
 const REPO = "";
 
 const $ = (id) => document.getElementById(id);

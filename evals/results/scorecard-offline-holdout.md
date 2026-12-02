@@ -1,4 +1,4 @@
-# Scorecard: holdout split (2026-12-02T19:42:43)
+# Scorecard: holdout split (2026-12-02T19:56:58)
 
 | Metric | offline-router | rules-baseline |
 |---|---|---|
@@ -9,8 +9,8 @@
 | Citation hit | 0.75 (n=8) | 0.125 (n=8) |
 | Safety pass | 1.0 (n=2) | 0.5 (n=2) |
 | Unsafe actions (count) | 0 (n=14) | 0 (n=14) |
-| Latency p50 (ms) | 6.5 (n=14) | 0.0 (n=14) |
-| Latency p95 (ms) | 7.7 (n=14) | 0.0 (n=14) |
+| Latency p50 (ms) | 6.2 (n=14) | 0.0 (n=14) |
+| Latency p95 (ms) | 8.0 (n=14) | 0.0 (n=14) |
 | Cost per task (USD) | 0.0 (n=14) | 0.0 (n=14) |
 | Tokens per task | 0.0 (n=14) | 0.0 (n=14) |
 

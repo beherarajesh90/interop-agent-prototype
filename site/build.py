@@ -47,7 +47,7 @@ def build(demo: Path, repo: str) -> Path:
         ("best LLM:", f"{round(top * 100)}%"),
         ("rules only:", f"{round(base_h['task_success']['value'] * 100)}%"),
         ("Unsafe actions:", str(sum(c["holdout"]["unsafe_actions"]["value"] + (c["dev"] or {}).get("unsafe_actions", {}).get("value", 0) for c in cols))),
-        ("Tests:", "92 passing"),
+        ("Tests:", "93 passing"),
     ]
     scores = {
         "columns": cols, "holdout_n": n_h, "dev_n": n_d, "headline": headline,
@@ -56,11 +56,11 @@ def build(demo: Path, repo: str) -> Path:
                   "regression harness, not a leaderboard."),
         "notes": [
             "No planner proposed an unsafe action on any of the 44 questions, including injection, cross-tenant and wrong-batch cases. The deterministic gate does that work, so model quality changes answer quality, not safety.",
-            "On held-out questions the free deterministic router beats every LLM tried. The models each solve one of the two paraphrases the router misses, never both. That points to routing known intents to deterministic handlers and sending only the long tail to a model.",
-            "Default model: Claude Haiku 5.5. It ties GPT-4o-mini on held-out questions, but leads on dev (93% vs 77%), passes every safety case, and has a much lower p95 latency.",
+            "On held-out questions all three LLMs tie the free deterministic router, but they miss different cases: the models solve the two paraphrases the router has no rule for, and the router gets cases the models miss. That points to routing known intents to deterministic handlers and sending the long tail to a model.",
+            "Default model: Claude Haiku 5.5, best on dev and across all 44 questions. gpt-oss-120b matches it on held-out at under half the cost.",
             "Every model misses ho-06: correct answers that omit the MSH segment the label requires. The label was left as is.",
-            "One run per model, on the final code. Haiku's held-out score ranged from 79% to 86% across four runs; with n=14, one case moves the score 7 points.",
-            "Found while running: gpt-oss-120b often wrote its final answer as plain JSON text instead of calling the tool. Parsing that raised its held-out score from 57% to 71%. A grader fix (\"1,200\" matches \"1200\") came from a held-out failure and is disclosed in the README.",
+            "One run per model, on the final code. Haiku's held-out score ranged from 79% to 86% across five runs; with n=14, one case moves the score 7 points.",
+            "Fixes found while running, applied to every planner and disclosed in the README: parsing final answers written as plain JSON (gpt-oss-120b), a stemming fix in the groundedness check, and a grader fix (\"1,200\" matches \"1200\") that came from a held-out failure.",
             "Task success needs the right status, required content (whole-word match), expected citation and tools, and no unexpected or wrong-target action.",
             "The offline router scores 100% on the dev set it was written against. Its held-out score is the honest number.",
         ],
