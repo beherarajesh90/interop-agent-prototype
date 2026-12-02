@@ -170,21 +170,62 @@ const $ = (id) => document.getElementById(id);
 /* Two backends, one page. Served by `python -m interop_agent.serve`, the page talks HTTP to FastAPI.
    Opened as a static file (GitHub Pages), it runs the same Python package in the browser with Pyodide,
    through interop_agent/routes.py, which also backs the HTTP API. */
-const STATIC = location.pathname.includes("/interop_agent/web/");
+// A copy of this page can also be hosted elsewhere (site/build_artifact.py): it sets data-static, data-py-base
+// (where the package files are) and data-results (link to the benchmark page) on <html>.
+const HOSTED = document.documentElement.dataset;
+const STATIC = HOSTED.static === "1" || location.pathname.includes("/interop_agent/web/");
+const PY_BASE = HOSTED.pyBase || "../";
+const RESULTS_URL = HOSTED.results || "../../index.html";
+// Hosts whose policy blocks the CDN can ship Pyodide next to the page (data-pyodide="pyodide/").
+const PYODIDE_URL = new URL(HOSTED.pyodide || "https://cdn.jsdelivr.net/pyodide/v0.28.3/full/", location.href).href;
+// Hosts that serve only some file types get .py files as .py.txt (data-py-suffix) and Pyodide's
+// .zip/.whl archives as base64 text (data-packed); this shim decodes them when Pyodide fetches them.
+const PY_SUFFIX = HOSTED.pySuffix || "";
+if (HOSTED.packed === "1") {
+  const realFetch = window.fetch.bind(window);
+  window.fetch = async (input, init) => {
+    const url = input instanceof Request ? input.url : String(input);  // Pyodide passes URL objects
+    const name = url.split("?")[0].split("/").pop();
+    if (!/\.(zip|whl)$/.test(name) || !url.startsWith(PYODIDE_URL)) return realFetch(input, init);
+    const r = await realFetch(`${PYODIDE_URL}${name}.b64.txt`);
+    if (!r.ok) return r;
+    const bin = atob((await r.text()).trim());
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new Response(bytes, { status: 200, headers: { "content-type": "application/octet-stream" } });
+  };
+}
 const PY_FILES = ["__init__.py", "models.py", "retrieval.py", "platform.py", "tracing.py", "tools.py", "planners.py",
   "agent.py", "factory.py", "routes.py", "corpus/docs.json", "corpus/platform.json"];
-let pyRouter = null;
-const ready = STATIC ? bootPython() : Promise.resolve();
+let pyRouter = null, bootStage = "starting";
+function stage(text) {
+  bootStage = text;
+  document.querySelectorAll(".bootstage").forEach((el) => { el.textContent = text; });
+}
+const ready = STATIC
+  ? Promise.race([bootPython(), new Promise((_, fail) => setTimeout(() => fail(new Error(`Timed out while ${bootStage}`)), 120000))])
+  : Promise.resolve();
+
+// If the host's content security policy blocks part of Pyodide, say so instead of spinning forever.
+const blocked = [];
+addEventListener("securitypolicyviolation", (e) => {
+  blocked.push(`${e.effectiveDirective || e.violatedDirective} ${e.blockedURI}`);
+  if (!pyRouter) stage(`blocked by this host's security policy (${blocked.join("; ")})`);
+});
 
 async function bootPython() {
+  stage("downloading the Python runtime");
   const s = document.createElement("script");
-  s.src = "https://cdn.jsdelivr.net/pyodide/v0.28.3/full/pyodide.js";
+  s.src = PYODIDE_URL + "pyodide.js";
   await new Promise((ok, fail) => { s.onload = ok; s.onerror = () => fail(new Error("Could not load Pyodide")); document.head.append(s); });
-  const py = await loadPyodide();
+  stage("starting Python");
+  const py = await loadPyodide({ indexURL: PYODIDE_URL });
+  stage("installing pydantic");
   await py.loadPackage("pydantic");
+  stage("loading the agent code");
   py.FS.mkdirTree("/app/interop_agent/corpus");
   await Promise.all(PY_FILES.map(async (f) => {
-    const r = await fetch(`../${f}`);
+    const r = await fetch(`${PY_BASE}${f}${f.endsWith(".py") ? PY_SUFFIX : ""}`);
     if (!r.ok) throw new Error(`Could not load ${f}`);
     py.FS.writeFile(`/app/interop_agent/${f}`, await r.text());
   }));
@@ -195,6 +236,7 @@ from interop_agent.factory import build_agent
 from interop_agent.routes import Router
 router = Router(build_agent("offline"))`);
   pyRouter = py.globals.get("router");
+  stage("ready");
 }
 
 async function api(method, path, who, body) {
@@ -314,7 +356,7 @@ async function ask() {
   const p = me();
   asked = true;
   $("go").disabled = true;
-  $("result").innerHTML = `<p class="empty"><span class="spinner"></span> ${planner() === "llm" ? "Asking the LLM planner…" : pyRouter || !STATIC ? "Running…" : "Loading the Python agent into your browser (first visit downloads about 10 MB)…"}</p>`;
+  $("result").innerHTML = `<p class="empty"><span class="spinner"></span> ${planner() === "llm" ? "Asking the LLM planner…" : pyRouter || !STATIC ? "Running…" : `Loading the Python agent into your browser (first visit downloads about 10 MB): <span class="bootstage">${esc(bootStage)}</span>…`}</p>`;
   try {
     await ready;
     const t0 = performance.now();
@@ -366,7 +408,7 @@ const TOUR = [
   { title: "That's the tour", center: true, body: `
     <p>Now try it yourself: type a question, or switch the person and ask the same thing again.</p>
     <ul><li><a href="${REPO}" target="_blank" rel="noopener">Source code and README</a>: design, limits, and how to run it locally with an LLM planner.</li>
-    <li><a href="${STATIC ? "../../index.html" : REPO + "#results"}"${STATIC ? "" : ' target="_blank" rel="noopener"'}>Benchmark results</a>: 86% task success on held-out questions, 0 unsafe actions, 3 LLMs compared.</li>
+    <li><a href="${STATIC ? RESULTS_URL : REPO + "#results"}"${STATIC && !HOSTED.results ? "" : ' target="_blank" rel="noopener"'}>Benchmark results</a>: 86% task success on held-out questions, 0 unsafe actions, 3 LLMs compared.</li>
     <li>Restart the tour any time with <b>Take the guided tour</b> at the top.</li></ul>` },
 ];
 
@@ -413,7 +455,7 @@ async function show(i, back = false) {
   block.hidden = card.hidden = false;
   const work = back && (step.run || step.needs != null) ? () => replay(i) : step.run;
   if (work) {
-    card.innerHTML = `<button class="x" type="button" aria-label="Close tour" data-t="close">×</button><h3>${step.title}</h3><p class="busy"><span class="spinner"></span> ${pyRouter || !STATIC ? "Running it for you…" : "Loading the Python agent into your browser (first visit downloads about 10 MB)…"}</p>`;
+    card.innerHTML = `<button class="x" type="button" aria-label="Close tour" data-t="close">×</button><h3>${step.title}</h3><p class="busy"><span class="spinner"></span> ${pyRouter || !STATIC ? "Running it for you…" : `Loading the Python agent into your browser (first visit downloads about 10 MB): <span class="bootstage">${esc(bootStage)}</span>…`}</p>`;
     place();
     try { await work(); } catch (e) { /* the page shows its own error */ }
     if (gen !== tourGen) return;  // the visitor closed or restarted the tour meanwhile
